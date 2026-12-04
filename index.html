@@ -211,7 +211,8 @@ body.wall .opsset{display:none}
 /* XMR sounding: canvas Skew-T + key levels, same build as the Ops Dashboard */
 .sndgrid{display:grid;gap:14px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}
 @media (max-width:980px){.sndgrid{grid-template-columns:minmax(0,1fr)}}
-#skewT{width:100%;height:min(640px,calc(100vh - 260px));height:min(640px,calc(100dvh - 260px));min-height:420px;display:block}
+#skewT{width:100%;height:min(720px,calc(100vh - 240px));height:min(720px,calc(100dvh - 240px));min-height:480px;display:block}
+#skewCard .pb{background:#fff}
 body.wall #skewT{height:calc(100vh - 200px);height:calc(100dvh - 200px)}
 .sklegend{padding:8px 12px;border-top:1px solid var(--line)}
 .sidx{padding:12px} .sidx .kv small{color:var(--dim);font-size:11px}
@@ -570,7 +571,7 @@ tr.manual td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
   <div class="sndgrid">
     <section class="panel" id="skewCard">
       <div class="pb" style="padding:8px"><canvas id="skewT" aria-label="Skew-T log-P diagram of the latest Cape Canaveral sounding"></canvas></div>
-      <div class="legend sklegend"><span><i class="sw" style="background:#ff5161"></i>Temperature</span><span><i class="sw" style="background:#3bc98a"></i>Dew point</span><span><i class="sw" style="background:var(--muted)"></i>Surface parcel (dashed)</span><span>Blue line 0 °C · orange −10 °C and −20 °C · barbs in kt</span></div>
+      <div class="legend sklegend"><span><i class="sw" style="background:#d7191c"></i>Temperature</span><span><i class="sw" style="background:#1a9641"></i>Dew point</span><span><i class="sw" style="background:#2b9be0"></i>Wet-bulb</span><span><i class="sw" style="background:#7a4a1e"></i>Surface parcel (dashed)</span><span>Background: isotherms at 45° (0 °C blue) · dry adiabats tan · moist adiabats green dashed · mixing ratio purple dotted (g/kg) · heights ft MSL · barbs kt</span></div>
     </section>
     <section class="panel" id="sidxCard">
       <div class="ph"><h3>Key levels &amp; indices</h3><span class="meta" id="sidxMeta"></span></div>
@@ -1229,29 +1230,84 @@ function renderSnd(){const I=sndIndices(snd.prof);
   const L=snd.prof||[],mand=[1000,925,850,700,500,400,300,250,200,150,100];
   $("#sndTable tbody").innerHTML=L.filter(l=>mand.includes(Math.round(l.p))||l===L[0]).map(l=>`<tr><td>${Math.round(l.p)}${l===L[0]?" sfc":""}</td><td>${l.z==null?"—":Math.round(l.z*3.28084).toLocaleString()}</td><td>${fmtT(l.t)}</td><td>${fmtT(l.td)}</td><td>${l.dir==null?"—":String(Math.round(l.dir)).padStart(3,"0")+"°"}</td><td>${l.kt==null?"—":Math.round(l.kt)}</td></tr>`).join("");
   renderSkew()}
+// True skew-T log-p: log-p up the page, isotherms at 45°, dry adiabats, moist adiabats and mixing-ratio lines,
+// white chart like the SPC / SMG plots. Wind barbs on a staff to the right, hodograph beside it when there's room.
+function wetBulb(t,td,p){const T=C2K(t),Td=C2K(td),Tl=1/(1/(Td-56)+Math.log(T/Td)/800)+56;let pp=p*Math.pow(Tl/T,1/0.2857),tk=Tl;
+  while(pp<p-0.01){const dp=Math.min(5,p-pp);tk=moistStep(tk,pp,dp);pp+=dp}return tk-273.15}
 function renderSkew(){const cv=$("#skewT");if(!cv)return;const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
-  const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.font="11px "+(css("--f-mono")||"monospace");
-  const FG=css("--fg"),MUT=css("--muted"),HALO=css("--panel"),INFO="#6cb6ff",ORNG="#e9a23b",GRN="#3bc98a";
-  const pl=40,pr=70,pt=10,pb=22,iw=w-pl-pr,ih=h-pt-pb,P0=1050,P1=100,T0=-40,T1=45,skew=iw*0.9;
-  const up=p=>Math.log(P0/p)/Math.log(P0/P1),Y=p=>pt+ih*(1-up(p)),X=(t,p)=>pl+(t-T0)/(T1-T0)*iw+up(p)*skew*0.55;   // log-p up the page, isotherms skewed 45°-ish
-  c.save();c.beginPath();c.rect(pl,pt,iw,ih);c.clip();
-  // isobars, isotherms, dry adiabats
-  c.lineWidth=1;for(const p of [1000,850,700,500,400,300,250,200,150,100]){c.strokeStyle=hexA(FG,.08);c.beginPath();c.moveTo(pl,Y(p));c.lineTo(pl+iw,Y(p));c.stroke()}
-  for(let t=-100;t<=50;t+=10){c.strokeStyle=t===0?hexA(INFO,.55):t===-10||t===-20?hexA(ORNG,.35):hexA(FG,.06);c.lineWidth=t===0?1.5:1;c.beginPath();c.moveTo(X(t,P0),Y(P0));c.lineTo(X(t,P1),Y(P1));c.stroke()}
-  c.strokeStyle=hexA(GRN,.14);for(let th=250;th<=450;th+=10){c.beginPath();for(let p=P0;p>=P1;p-=25){const t=th*Math.pow(p/1000,0.2857)-273.15;p===P0?c.moveTo(X(t,p),Y(p)):c.lineTo(X(t,p),Y(p))}c.stroke()}
-  const L=(snd.prof||[]).filter(l=>l.p>=P1);
-  const line=(key,col,wd)=>{c.beginPath();let st=false;for(const l of L){if(l[key]==null)continue;const x=X(l[key],l.p),y=Y(l.p);st?c.lineTo(x,y):(c.moveTo(x,y),st=true)}c.strokeStyle=hexA(HALO,.75);c.lineWidth=wd+2;c.stroke();c.strokeStyle=col;c.lineWidth=wd;c.stroke()};
+  const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle="#fff";c.fillRect(0,0,w,h);
+  const F="Arial,Helvetica,sans-serif",TC="#d7191c",DC="#1a9641",WB="#2b9be0",ISO="rgba(0,0,0,.38)",DRY="rgba(196,120,40,.45)",MST="rgba(30,140,70,.6)",MIX="rgba(125,70,175,.65)",BLU="#1f3fd6";
+  const prof=snd.prof||[],Lv=prof.filter(l=>l.p>=100);
+  // geometry: the diagram is about square so a 45° skew gives the textbook look; temps -40..50 °C along 1050 mb
+  const pt=14,pb=28,pl=46,barbW=60,ph=h-pt-pb;
+  const pw=Math.max(240,Math.min(ph*1.08,w-pl-barbW-12));
+  const x0=pl,yb=pt+ph,P0=1050,P1=100,T0=-40,T1=50,sx=pw/(T1-T0);
+  const Y=p=>pt+ph*(1-Math.log(P0/p)/Math.log(P0/P1)),X=(t,p)=>x0+(t-T0)*sx+(yb-Y(p));
+  const poly=(pts,col,wd,dash)=>{c.beginPath();pts.forEach(([t,p],i)=>i?c.lineTo(X(t,p),Y(p)):c.moveTo(X(t,p),Y(p)));c.strokeStyle=col;c.lineWidth=wd;c.setLineDash(dash||[]);c.stroke();c.setLineDash([])};
+  c.save();c.beginPath();c.rect(x0,pt,pw,ph);c.clip();
+  // isobars
+  for(const p of [1000,925,850,700,600,500,400,300,250,200,150,100]){c.strokeStyle="rgba(0,0,0,.28)";c.lineWidth=p%100?0.6:1;c.beginPath();c.moveTo(x0,Y(p));c.lineTo(x0+pw,Y(p));c.stroke()}
+  // dry adiabats (every 10 K)
+  for(let th=230;th<=470;th+=10){const pts=[];for(let p=P0;p>=P1;p-=10)pts.push([th*Math.pow(p/1000,0.2857)-273.15,p]);poly(pts,DRY,0.9)}
+  // moist adiabats (by 1000 mb temperature), up to 200 mb
+  for(let t0=-16;t0<=36;t0+=4){const up=[],dn=[];let tk=C2K(t0);for(let p=1000;p>200;p-=10){up.push([tk-273.15,p]);tk=moistStep(tk,p,-10)}up.push([tk-273.15,200]);
+    tk=C2K(t0);for(let p=1000;p<P0;p+=10){tk=moistStep(tk,p,10);dn.push([tk-273.15,p+10])}poly([...dn.reverse(),...up],MST,1,[6,4])}
+  // mixing-ratio lines (g/kg), 1050-600 mb
+  const tOfW=(wg,p)=>{const e=wg*p/(622+wg),lg=Math.log(e/6.112);return 243.5*lg/(17.67-lg)};
+  const MR=[1,2,4,7,10,16,24];for(const wg of MR)poly([[tOfW(wg,P0),P0],[tOfW(wg,600),600]],MIX,1,[2,4]);
+  // isotherms at 45°
+  for(let t=-130;t<=50;t+=10){c.beginPath();c.moveTo(X(t,P0),Y(P0));c.lineTo(X(t,P1),Y(P1));c.strokeStyle=t===0?BLU:ISO;c.lineWidth=t===0?1.6:1;c.stroke()}
+  // sounding: wet-bulb, parcel, dew point, temperature
   const I=sndIndices(snd.prof);
-  if(I&&I.pc){c.setLineDash([5,4]);c.beginPath();let st=false;for(let p=L[0].p;p>=Math.max(P1,150);p-=10){const x=X(I.pc.at(p),p),y=Y(p);st?c.lineTo(x,y):(c.moveTo(x,y),st=true)}c.strokeStyle=hexA(MUT,.85);c.lineWidth=1.3;c.stroke();c.setLineDash([])}
-  line("td",GRN,2.2);line("t","#ff5161",2.4);c.restore();
-  // labels
-  c.fillStyle=MUT;c.textAlign="right";for(const p of [1000,850,700,500,400,300,250,200,150,100])c.fillText(p,pl-5,Y(p)+4);
-  c.textAlign="center";for(let t=-40;t<=40;t+=10){const x=X(t,P0);if(x>pl&&x<pl+iw)c.fillText(t+"°",x,h-6)}
-  for(const [tc,lab,col] of [[0,"0°C",INFO],[-10,"−10°C",ORNG],[-20,"−20°C",ORNG]]){const z=heightOfT(snd.prof||[],tc);if(z==null)continue;const p=interpP(snd.prof,z);if(p==null)continue;c.fillStyle=col;c.textAlign="left";c.fillText(`${lab} ${ftOf(z)}`,pl+6,Y(p)-3);c.strokeStyle=hexA(col,.4);c.setLineDash([3,3]);c.beginPath();c.moveTo(pl,Y(p));c.lineTo(pl+iw,Y(p));c.stroke();c.setLineDash([])}
-  // wind barbs on the right
-  const bx=pl+iw+34;let lastY=-99;for(const l of L){if(l.dir==null||l.kt==null)continue;const y=Y(l.p);if(Math.abs(y-lastY)<18)continue;lastY=y;barb(c,bx,y,l.dir,l.kt,FG)}
-  if(!L.length){c.fillStyle=MUT;c.textAlign="center";c.fillText(snd.err?"No sounding loaded":"Loading sounding…",pl+iw/2,pt+ih/2)}}
+  const tr=(key,col,wd)=>{c.beginPath();let st=false;for(const l of Lv){const v=key==="tw"?(l.t!=null&&l.td!=null?wetBulb(l.t,l.td,l.p):null):l[key];if(v==null)continue;const x=X(v,l.p),y=Y(l.p);st?c.lineTo(x,y):(c.moveTo(x,y),st=true)}c.strokeStyle=col;c.lineWidth=wd;c.stroke()};
+  if(Lv.length){tr("tw",WB,1.2);
+    if(I&&I.pc){const pts=[];for(let p=Lv[0].p;p>=150;p-=10)pts.push([I.pc.at(p),p]);poly(pts,"#7a4a1e",1.6,[7,4])}
+    tr("td",DC,2.6);tr("t",TC,2.6)}
+  c.restore();
+  c.strokeStyle="#000";c.lineWidth=1.3;c.strokeRect(x0,pt,pw,ph);
+  // axis labels
+  c.font=`bold 12px ${F}`;c.fillStyle="#000";c.textAlign="right";c.textBaseline="middle";
+  for(const p of [1000,850,700,500,400,300,250,200,150,100])c.fillText(p,x0-6,Y(p));
+  c.textAlign="center";c.textBaseline="top";for(let t=-40;t<=50;t+=10){const x=X(t,P0);if(x>=x0-1&&x<=x0+pw+1)c.fillText(t,x,yb+6)}
+  c.font=`11px ${F}`;c.fillStyle=MIX;c.textBaseline="bottom";for(const wg of MR){const x=X(tOfW(wg,600),600);if(x>x0+8&&x<x0+pw-8)c.fillText(wg,x,Y(600)-1)}
+  // isotherm labels where they leave the top of the diagram
+  c.fillStyle="rgba(0,0,0,.55)";c.textBaseline="top";c.font=`10px ${F}`;for(let t=-120;t<=-40;t+=10){const x=X(t,P1);if(x>x0+12&&x<x0+pw-12)c.fillText(t,x,pt+2)}
+  if(Lv.length){
+    // heights (ft MSL) up the left side, SPC-style ticks
+    const s0=Lv[0];c.font=`11px ${F}`;c.fillStyle=TC;c.strokeStyle=TC;c.lineWidth=1;c.textAlign="left";c.textBaseline="middle";
+    c.beginPath();c.moveTo(x0,Y(s0.p));c.lineTo(x0+8,Y(s0.p));c.stroke();c.fillText("SFC",x0+11,Y(s0.p)-7);
+    for(let ft=5000;ft<=55000;ft+=5000){const pp=interpP(prof,ft/3.28084);if(pp==null||pp<P1)continue;const y=Y(pp);c.beginPath();c.moveTo(x0,y);c.lineTo(x0+8,y);c.stroke();c.fillText(`${ft/1000}k ft`,x0+11,y)}
+    // 0 / -10 / -20 °C heights, right edge
+    c.font=`bold 12px ${F}`;c.textAlign="right";
+    for(const [tc,lab] of [[0,"FZL"],[-10,"−10°C"],[-20,"−20°C"]]){const z=heightOfT(prof,tc);if(z==null)continue;const pp=interpP(prof,z);if(pp==null)continue;const y=Y(pp);
+      c.strokeStyle=BLU;c.fillStyle=BLU;c.lineWidth=2;c.beginPath();c.moveTo(x0+pw-14,y);c.lineTo(x0+pw,y);c.stroke();c.fillText(`${lab} = ${ftOf(z).replace(" ft","'")}`,x0+pw-18,y)}
+    // LCL / LFC beside the parcel trace
+    if(I&&I.pc){c.font=`bold 11px ${F}`;c.textAlign="left";c.fillStyle="#7a4a1e";c.strokeStyle="#7a4a1e";c.lineWidth=1.5;
+      for(const [pp,lab] of [[I.plcl,"LCL"],[I.lfc,"LFC"]]){if(!pp||pp<P1||pp>P0)continue;const x=X(I.pc.at(pp),pp)+10,y=Y(pp);c.beginPath();c.moveTo(x-6,y);c.lineTo(x+2,y);c.stroke();c.fillText(lab,x+5,y)}}}
+  // wind barbs on a staff
+  const bx=x0+pw+barbW/2+4;c.strokeStyle="rgba(0,0,0,.35)";c.lineWidth=1;c.beginPath();c.moveTo(bx,pt);c.lineTo(bx,yb);c.stroke();
+  let lastY=-99;for(const l of Lv){if(l.dir==null||l.kt==null)continue;const y=Y(l.p);if(Math.abs(y-lastY)<16)continue;lastY=y;barb(c,bx,y,l.dir,l.kt,"#000")}
+  // hodograph, 0-12 km AGL, SPC colors by layer
+  // beside the barbs when there's room, otherwise inset in the (empty) upper-right corner of the diagram
+  const side=w-(x0+pw+barbW+20)-10>=210,S=side?Math.min(w-(x0+pw+barbW+20)-10,ph*0.62):Math.min(pw*0.38,ph*0.4);
+  const hx=side?x0+pw+barbW+20:x0+pw-S-10,hTop=side?pt:pt+8;
+  if(Lv.length){const cx=hx+S/2,cy=hTop+S/2+14,zs=Lv[0].z;
+    if(!side){c.fillStyle="#fff";c.fillRect(hx-6,hTop-4,S+12,S+52);c.strokeStyle="rgba(0,0,0,.5)";c.lineWidth=1;c.strokeRect(hx-6,hTop-4,S+12,S+52)}
+    const pts=Lv.filter(l=>l.dir!=null&&l.kt!=null&&l.z!=null&&zs!=null&&l.z-zs<=12000).map(l=>{const r=l.dir*Math.PI/180;return{u:-l.kt*Math.sin(r),v:-l.kt*Math.cos(r),km:(l.z-zs)/1000}});
+    const mx=Math.max(30,Math.ceil(Math.max(0,...pts.map(q=>Math.hypot(q.u,q.v)))/10)*10),k=(S/2-6)/mx;
+    c.font=`bold 12px ${F}`;c.fillStyle="#000";c.textAlign="left";c.textBaseline="bottom";c.fillText("Hodograph (kt) · 0–12 km AGL",hx,hTop+12);
+    c.strokeStyle="rgba(0,0,0,.18)";c.lineWidth=1;c.font=`10px ${F}`;c.fillStyle="rgba(0,0,0,.5)";c.textBaseline="middle";c.textAlign="left";
+    for(let r=10;r<=mx;r+=10){c.beginPath();c.arc(cx,cy,r*k,0,Math.PI*2);c.stroke();c.fillText(r,cx+r*k+2,cy-6)}
+    c.strokeStyle="rgba(0,0,0,.4)";c.beginPath();c.moveTo(cx-mx*k,cy);c.lineTo(cx+mx*k,cy);c.moveTo(cx,cy-mx*k);c.lineTo(cx,cy+mx*k);c.stroke();
+    const col=km=>km<3?"#d7191c":km<6?"#1a9641":km<9?"#d4a20a":"#17a2c8";
+    c.lineWidth=2.4;for(let i=0;i<pts.length-1;i++){const a=pts[i],b2=pts[i+1];c.strokeStyle=col(a.km);c.beginPath();c.moveTo(cx+a.u*k,cy-a.v*k);c.lineTo(cx+b2.u*k,cy-b2.v*k);c.stroke()}
+    c.font=`bold 11px ${F}`;c.textAlign="left";c.textBaseline="bottom";
+    for(const km of [1,3,6,9,12]){const i=pts.findIndex(q=>q.km>=km);if(i<1)continue;const a=pts[i-1],b2=pts[i],f=(km-a.km)/(b2.km-a.km||1),u=a.u+(b2.u-a.u)*f,v=a.v+(b2.v-a.v)*f;
+      c.fillStyle="#000";c.beginPath();c.arc(cx+u*k,cy-v*k,3,0,Math.PI*2);c.fill();c.fillText(km,cx+u*k+4,cy-v*k-2)}
+    // layer key
+    let ly=cy+mx*k+18,lx=hx;c.font=`11px ${F}`;c.textBaseline="middle";for(const [lab,cl] of [["0–3 km","#d7191c"],["3–6 km","#1a9641"],["6–9 km","#d4a20a"],["9–12 km","#17a2c8"]]){c.fillStyle=cl;c.fillRect(lx,ly-2,14,4);c.fillStyle="#000";c.fillText(lab,lx+18,ly);lx+=S/2;if(lx>hx+S*0.9){lx=hx;ly+=15}}}
+  if(!Lv.length){c.fillStyle="#555";c.font=`13px ${F}`;c.textAlign="center";c.textBaseline="middle";c.fillText(snd.err?"No sounding loaded":"Loading sounding…",x0+pw/2,pt+ph/2)}}
 function interpP(prof,z){for(let i=0;i<prof.length-1;i++){const a=prof[i],b=prof[i+1];if(a.z==null||b.z==null)continue;if(a.z<=z&&b.z>=z){const f=(z-a.z)/(b.z-a.z);return Math.exp(Math.log(a.p)+(Math.log(b.p)-Math.log(a.p))*f)}}return null}
 function barb(c,x,y,dir,kt,col){const r=(dir)*Math.PI/180,L=24,ux=Math.sin(r),uy=-Math.cos(r);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=1.3;
   if(kt<2.5){c.beginPath();c.arc(x,y,3,0,Math.PI*2);c.stroke();return}
