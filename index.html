@@ -256,20 +256,6 @@ body.wall #quad .imgbox img{max-height:calc((100vh - 200px)/2);max-height:calc((
 .smwrap iframe{display:block;width:100%;height:calc(100vh - 200px);height:calc(100dvh - 200px);min-height:520px;border:0;background:#fff}
 body.wall .smwrap iframe{height:calc(100vh - 140px);height:calc(100dvh - 140px)}
 .smblocked p{margin:0 0 12px;font-size:16px;max-width:75ch}
-/* Meteogram time-height section (layout after AFW-Bifrost's meteogram) */
-:root{--xs-rh1:#d4ebc8;--xs-rh2:#a6d48f;--xs-rh3:#6fb35a}
-:root:not(.light){--xs-rh1:#2f4a2b;--xs-rh2:#3f6e36;--xs-rh3:#5a9a48}
-.xsbox{position:relative;padding:6px 8px}
-#xsChart{display:block;width:100%;height:min(560px,calc(100vh - 300px));height:min(560px,calc(100dvh - 300px));min-height:380px}
-body.wall #xsChart{height:calc(100vh - 220px);height:calc(100dvh - 220px)}
-.xsopts{display:flex;flex-wrap:wrap;gap:6px}
-.xsopts button{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer;color:var(--muted)}
-.xsopts button[aria-pressed="true"]{color:var(--fg);border-color:var(--line2)}
-.xsopts i{width:10px;height:10px;border-radius:50%;display:inline-block;opacity:.35}
-.xsopts button[aria-pressed="true"] i{opacity:1}
-.xslegend{padding:8px 12px;border-top:1px solid var(--line)}
-.xsw{display:inline-block;width:14px;height:10px;border-radius:2px;border:1px solid var(--line2)}
-.xstip{position:absolute;pointer-events:none;z-index:5;background:var(--raised);border:1px solid var(--line2);border-radius:4px;padding:6px 8px;font-size:12px;line-height:1.45;white-space:nowrap;box-shadow:0 4px 12px #0003}
 .feedpill{font:600 11px var(--f-mono);letter-spacing:.06em;padding:3px 8px;border-radius:3px;border:1px solid var(--line2);color:var(--muted)}
 .feedpill.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,transparent)} .feedpill.warn{color:#1c1503;background:var(--warn);border-color:var(--warn)} .feedpill.crit{color:#fff;background:var(--crit);border-color:var(--crit)}
 .wsrbody{display:flex;flex-direction:column;gap:12px}
@@ -358,15 +344,44 @@ body.wall .wntab{font-size:20px}body.wall .wntab td b{font-size:20px}
 .tabpick label.off{color:var(--dim)}.tabpick .tpbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tabpick .note{margin:0 auto 0 0}
 .tabpick .khclose{margin-top:0}
 @media (max-width:560px){.tabpick .tplist{grid-template-columns:1fr}}
+/* Meteogram time-height section (layout after astromet.github.io/ksc-meteograms) + Eastern Range launch markers */
+.amtabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.amtab{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:112px;padding:9px 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;font:600 14px/1 var(--f-ui);letter-spacing:.05em;text-transform:uppercase}
+.amtab small{font:400 11px/1 var(--f-mono);letter-spacing:0;text-transform:none;color:var(--muted)}
+.amtab:hover{border-color:var(--muted)}
+.amtab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#1a1206}
+.amtab[aria-selected="true"] small{color:#1a1206;opacity:.8}
+.amtab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.runpick{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.runpick select{font:400 12px var(--f-mono);max-width:62vw}
+.runpick.old select{border-color:var(--warn);color:var(--warn);font-weight:600}
+.amnext{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:9px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.amnext .k{color:var(--muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase;display:inline-flex;align-items:center;gap:7px}
+.amnext .k i{display:inline-block;width:3px;height:14px;background:#c2185b}
+.amnext b{font-weight:700}
+.amnext .cd{font-family:var(--f-mono);color:var(--accent);font-weight:600}
+.amnext .pwl{color:var(--muted)}.amnext .pwl b{color:#a970ff;font-family:var(--f-mono)}
+.amnext .off{color:var(--muted);font-size:12px}
+.amfig{margin:0;background:#fff;overflow-x:auto;position:relative;min-height:220px}
+.aminner{position:relative;min-width:900px}
+.aminner canvas{display:block;width:100%;height:auto}
+.ammsg{position:absolute;inset:0;display:grid;place-items:center;font:14px var(--f-mono);color:#335;background:rgba(255,255,255,.85);z-index:3;padding:16px;text-align:center}
+.ammsg.err{color:#8a1c1c}
+.amlx{position:absolute;width:0;border-left:3px solid #c2185b;z-index:2;pointer-events:none}
+.amlx.oth{border-left:2px dashed #c2185b;opacity:.8}
+.amlx span{position:absolute;left:5px;white-space:nowrap;background:#fff;border:1.5px solid #c2185b;color:#c2185b;font:700 12px/1.2 Arial,sans-serif;padding:3px 7px;border-radius:2px}
+.amlx.oth span{font-weight:600;font-size:11px}
+.amlx.flip span{left:auto;right:5px}
+.amnote{padding:9px 14px;border-top:1px solid var(--line);margin:0}
 /* Launch list: card readout (date block · mission · ET/UTC time), Eastern Range only */
 .lwrap{max-width:1240px;display:flex;flex-direction:column;gap:12px}
 .ltool{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
-.seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
-.seg button{border:0;background:none;border-radius:999px;padding:6px 14px;cursor:pointer;color:var(--muted);font:600 11.5px var(--f-ui);letter-spacing:.12em;text-transform:uppercase;display:inline-flex;align-items:center;gap:6px}
-.seg button:hover{color:var(--fg)}
-.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
-.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.seg svg{width:13px;height:13px}
+.ltool .seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.ltool .seg button{border:0;background:none;border-radius:999px;padding:6px 14px;cursor:pointer;color:var(--muted);font:600 11.5px var(--f-ui);letter-spacing:.12em;text-transform:uppercase;display:inline-flex;align-items:center;gap:6px}
+.ltool .seg button:hover{color:var(--fg)}
+.ltool .seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.ltool .seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ltool .seg svg{width:13px;height:13px}
 .ltool .rule{flex:1 1 40px;height:1px;background:var(--line2);min-width:20px}
 .ltool .cnt{color:var(--muted);font:600 12px var(--f-ui);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
 .lsub{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font:500 12px var(--f-ui);letter-spacing:.08em;text-transform:uppercase}
@@ -623,15 +638,14 @@ tr.manual td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 <div class="view" id="v-meteogram" role="tabpanel" hidden>
   <div class="vh"><h2>Meteogram</h2><span class="meta" id="xsMeta"></span>
     <div class="act ctrl">
-      <label>Site <select id="xsSite"><option value="KCOF">KCOF · Patrick SFB</option><option value="KXMR">KXMR · Cape Canaveral</option><option value="KTTS">KTTS · KSC</option></select></label>
-      <div class="seg" id="xsModel" role="group" aria-label="Model"></div>
-      <div class="seg" id="xsSpan" role="group" aria-label="Time span"><button type="button" data-h="48">48 h</button><button type="button" data-h="72">72 h</button><button type="button" data-h="120">5 d</button><button type="button" data-h="168">7 d</button></div>
-      <button class="btn sm" type="button" id="xsRefresh">Refresh</button></div></div>
+      <label>Site <select id="amSite"><option value="KXMR">KXMR · Cape Canaveral</option><option value="KCOF">KCOF · Patrick SFB</option><option value="KTTS">KTTS · KSC</option></select></label>
+      <label class="runpick" id="amRunPick">Run <select id="amRun" aria-label="Model run to show"><option value="">Latest</option></select></label>
+      <button class="btn sm" type="button" id="amRefresh">Refresh data</button></div></div>
   <section class="panel">
-    <div class="ph"><h3>Time–height · moisture &amp; wind profile</h3>
-      <div class="xsopts" id="xsOpts" role="group" aria-label="Display options"></div></div>
-    <div class="pb xsbox"><canvas id="xsChart" aria-label="Time-height cross section of relative humidity, temperature and wind"></canvas><div class="xstip mono" id="xsTip" hidden></div></div>
-    <div class="legend xslegend"><span>RH</span><span><i class="xsw" style="background:var(--xs-rh1)"></i>70–80%</span><span><i class="xsw" style="background:var(--xs-rh2)"></i>80–90%</span><span><i class="xsw" style="background:var(--xs-rh3)"></i>≥90%</span><span><i class="sw" style="background:#d6404e"></i>Isotherms °C (dashed)</span><span><i class="sw" style="background:#3d7fe0"></i>0 °C level</span><span><i class="sw" style="background:#a970ff"></i>PWAT (in) · dashed line at highest value</span><span>Barbs in kt · times ET</span></div>
+    <div class="amtabs" role="tablist" aria-label="Model" id="amTabs"></div>
+    <div class="amnext" id="amNext"><span class="k"><i></i>Next ER launch</span><span class="off">Waiting on the launch schedule…</span></div>
+    <figure class="amfig"><div class="aminner" id="amInner"><div class="ammsg" id="amMsg">Fetching model data…</div></div></figure>
+    <p class="note amnote">RH ≥70/80/90% shaded green, isotherms +5 to −20 °C (0 °C in blue), wind barbs in kt colored by speed, red <b style="color:#d61f1f">NOW</b> line, a PWAT strip (inches, integrated from each model's 1000 mb to top-level temperature and RH) with a dashed violet line at the run's maximum, and <b style="color:#c2185b">magenta</b> lines at Eastern Range launch times from the Launch Schedule tab (solid = next launch). Drawn in your browser from the newest run on <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>; for KXMR the <b>Run</b> menu adds the four 00/06/12/18Z runs before it from <a href="https://astromet.github.io/ksc-meteograms/" target="_blank" rel="noopener">astromet's run archive</a>. Times UTC.</p>
   </section>
   <section class="panel">
     <div class="ph"><h3>Surface · NWS MLB gridded forecast</h3><div class="seg" id="mgSpan"><button type="button" data-h="48" class="on">48 h</button><button type="button" data-h="72">72 h</button><button type="button" data-h="120">5 d</button></div><span class="meta" id="mgMeta"></span><button class="btn sm" type="button" id="mgRefresh">Refresh</button><div class="legend">
@@ -966,6 +980,7 @@ ${CHEV}</button>
 <div class="lmore"${open?"":" hidden"}>${more||'<div><span>Details</span><b>None listed</b></div>'}</div></article>`;
 }
 function renderLaunches(meta){
+  setTimeout(()=>window.__metconXs?.marks?.(),0);
   if(meta!=null)$("#llMeta").textContent=/^(updated|cached) /.test(meta)?"":meta;
   document.querySelectorAll("#llMode button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===llMode));
   document.querySelectorAll("#llView button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===llView));
@@ -1644,136 +1659,335 @@ $("#atrDefault").onclick=()=>{$("#atrLeftIn").value=ATR_DEFAULT.left.join("\n");
 $("#atrForm").onsubmit=e=>{e.preventDefault();atr={left:lines($("#atrLeftIn").value),right:lines($("#atrRightIn").value)};store.set("atr.list",atr);$("#atrForm").hidden=true;atrRender()};
 atrRender();
 
-/* ---------- Meteogram: time-height cross-section from model pressure-level data (Open-Meteo) ---------- */
+/* ---------- Meteogram: time-height sections after astromet.github.io/ksc-meteograms, with ER launch markers ---------- */
 {
-const XS_SITES={KCOF:[28.2349,-80.6101],KXMR:[28.4884,-80.5778],KTTS:[28.6150,-80.6945]};
-const XS_MODELS=[["gfs_seamless","GFS"],["ecmwf_ifs025","ECMWF"],["ukmo_global_deterministic_10km","UKMO"],["icon_seamless","ICON"],["gem_seamless","GEM"],["ncep_hrrr_conus","HRRR"]];
-const XS_LEVELS=[1000,975,950,925,900,850,800,750,700,650,600,550,500];
-const XS_OPTS=[["barbs","Wind barbs","var(--fg)"],["iso","Temp isotherms","#d6404e"],["rh","Relative humidity","#5a9a48"],["fz","0 °C level","#3d7fe0"],["pw","PWAT","#a970ff"]];
-let xs={site:store.get("xs.site","KCOF"),model:store.get("xs.model","gfs_seamless"),span:store.get("xs.span",120),opts:Object.assign({barbs:true,iso:true,rh:true,fz:true,pw:true},store.get("xs.opts",{})),data:{},grid:null};
-if(!XS_MODELS.some(m=>m[0]===xs.model))xs.model="gfs_seamless";
-$("#xsModel").innerHTML=XS_MODELS.map(([k,l])=>`<button type="button" data-k="${k}">${l}</button>`).join("");
-$("#xsOpts").innerHTML=XS_OPTS.map(([k,l,c])=>`<button type="button" data-k="${k}" aria-pressed="${!!xs.opts[k]}"><i style="background:${c}"></i>${l}</button>`).join("");
-$("#xsSite").value=xs.site;
-function xsSync(){[...$("#xsModel").children].forEach(b=>b.classList.toggle("on",b.dataset.k===xs.model));[...$("#xsSpan").children].forEach(b=>b.classList.toggle("on",+b.dataset.h===xs.span));
-  [...$("#xsOpts").children].forEach(b=>b.setAttribute("aria-pressed",String(!!xs.opts[b.dataset.k])));
-  store.set("xs.site",xs.site);store.set("xs.model",xs.model);store.set("xs.span",xs.span);store.set("xs.opts",xs.opts)}
-async function xsLoad(){
-  xsSync();const key=xs.site+"|"+xs.model,[la,lo]=XS_SITES[xs.site],name=XS_MODELS.find(m=>m[0]===xs.model)[1];
-  $("#xsMeta").textContent=`${xs.site} · ${name} · loading…`;
-  try{const vars=XS_LEVELS.flatMap(l=>[`relative_humidity_${l}hPa`,`temperature_${l}hPa`,`wind_speed_${l}hPa`,`wind_direction_${l}hPa`,`geopotential_height_${l}hPa`]).join(",")+",total_column_integrated_water_vapour";
-    const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=${vars}&wind_speed_unit=kn&timezone=GMT&past_days=1&forecast_days=8&models=${xs.model}`,{accept:"application/json"});
-    if(j.error)throw new Error(j.reason||"model data unavailable");
-    const h=j.hourly,T=h.time.map(s=>Date.parse(s+"Z"));
-    const lv=XS_LEVELS.filter(l=>(h[`relative_humidity_${l}hPa`]||[]).some(v=>v!=null)&&(h[`temperature_${l}hPa`]||[]).some(v=>v!=null));
-    if(lv.length<3)throw new Error("this model has no pressure-level data here");
-    const rows=T.map((t,i)=>({t,lv:lv.map(l=>({p:l,rh:h[`relative_humidity_${l}hPa`][i],t:h[`temperature_${l}hPa`][i],ws:h[`wind_speed_${l}hPa`]?.[i],wd:h[`wind_direction_${l}hPa`]?.[i],z:h[`geopotential_height_${l}hPa`]?.[i]}))})).filter(r=>r.lv.every(x=>x.rh!=null&&x.t!=null));
-    // PWAT: the model's own total-column water vapour where it has one (GFS, ECMWF, HRRR); otherwise integrated from the 1000-500 mb profile
-    const tc=h.total_column_integrated_water_vapour,ix=new Map(T.map((t,i)=>[t,i]));let computed=false;
-    const esat=c=>6.112*Math.exp(17.67*c/(c+243.5));
-    for(const r of rows){const v=tc?.[ix.get(r.t)];if(v!=null){r.pw=v/25.4;continue}computed=true;let mm=0;
-      for(let k=0;k<r.lv.length-1;k++){const a=r.lv[k],b=r.lv[k+1],q=L=>{const e=L.rh/100*esat(L.t);return 0.622*e/(L.p-e)};mm+=(q(a)+q(b))/2*(a.p-b.p)*100/9.81}r.pw=mm/25.4}
-    xs.data[key]={rows,lv,at:Date.now(),pwComputed:computed};
-    $("#xsMeta").textContent=`${xs.site} · ${name} latest run · ${lv.length} levels · through ${rows.length?fmtZ(new Date(rows[rows.length-1].t)):"—"}`;
-  }catch(e){xs.data[key]={err:e.message};$("#xsMeta").textContent=`${xs.site} · ${name} · couldn't load: ${e.message}`}
-  xsDraw()}
-// geometry
-const P0=1025,P1=480,lnp=p=>Math.log(p); // axis padded past 1000/500 mb so barbs on those levels stay inside the frame
-function xsDraw(){
-  const cv=$("#xsChart");if(!cv||!cv.clientWidth)return;const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
-  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
-  const FG=css("--fg"),MUT=css("--muted"),LINE=css("--line"),PANEL=css("--panel"),mono=css("--f-mono")||"monospace";g.font=`11px ${mono}`;
-  const showPW=!!xs.opts.pw,sh=showPW?Math.max(70,Math.min(110,h*.18)):0,gap=showPW?10:0;
-  const pl=58,pr=70,pt=14,pb=40,iw=w-pl-pr,ih=h-pt-pb-sh-gap,sy=pt+ih+gap;
-  const D=xs.data[xs.site+"|"+xs.model];
-  g.fillStyle=MUT;g.textAlign="center";
-  if(!D||D.err||!D.rows.length){g.fillText(D&&D.err?`No data: ${D.err}`:"Loading model data…",pl+iw/2,pt+ih/2);xs.grid=null;return}
-  const t0=Math.floor((Date.now()-3*3600e3)/3600e3)*3600e3,t1=t0+xs.span*3600e3;
-  const rows=D.rows.filter(r=>r.t>=t0&&r.t<=t1);if(rows.length<2){g.fillText("No forecast hours in this window",pl+iw/2,pt+ih/2);return}
-  const tEnd=Math.min(t1,rows[rows.length-1].t);
-  const X=t=>pl+(t-t0)/(tEnd-t0)*iw,Y=p=>pt+ih-(lnp(P0)-lnp(p))/(lnp(P0)-lnp(P1))*ih;
-  const lv=D.lv.filter(p=>p>=500&&p<=1000);
-  // field sampler: linear in time (by row index) and ln p
-  const at=(ri,p,key)=>{const L=rows[ri].lv;for(let k=0;k<L.length-1;k++){const a=L[k],b=L[k+1];if(a.p>=p&&b.p<=p){const f=(lnp(a.p)-lnp(p))/(lnp(a.p)-lnp(b.p));return a[key]+(b[key]-a[key])*f}}return p>L[0].p?L[0][key]:L[L.length-1][key]};
-  // build a regular grid: columns = hourly rows, NY rows in ln p
-  const NY=64,ps=[...Array(NY+1)].map((_,k)=>Math.exp(lnp(P0)-(lnp(P0)-lnp(P1))*k/NY));
-  const RH=rows.map((_,i)=>ps.map(p=>at(i,p,"rh"))),TT=rows.map((_,i)=>ps.map(p=>at(i,p,"t")));
-  xs.grid={rows,ps,RH,TT,X,Y,t0,tEnd,pl,pt,iw,ih,sy,sh};
-  g.fillStyle=PANEL;g.fillRect(pl,pt,iw,ih);
-  // RH shading (70/80/90 %)
-  if(xs.opts.rh){const C=[css("--xs-rh1"),css("--xs-rh2"),css("--xs-rh3")].map(c=>{const h=c.replace("#","");return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]});
-    const W=Math.max(2,Math.round(iw)),H=Math.max(2,Math.round(ih)),img=g.createImageData(W,H),dd=img.data;
-    for(let px=0;px<W;px++){const t=t0+(px+.5)/W*(tEnd-t0);let i=0;while(i<rows.length-2&&rows[i+1].t<=t)i++;const f=Math.max(0,Math.min(1,(t-rows[i].t)/(rows[i+1].t-rows[i].t)));
-      for(let py=0;py<H;py++){const kk=(H-py-.5)/H*NY,k=Math.min(NY-1,Math.floor(kk)),fk=kk-k;
-        const v=(RH[i][k]*(1-f)+RH[i+1][k]*f)*(1-fk)+(RH[i][k+1]*(1-f)+RH[i+1][k+1]*f)*fk;if(v<70)continue;const c=v>=90?C[2]:v>=80?C[1]:C[0],o=(py*W+px)*4;dd[o]=c[0];dd[o+1]=c[1];dd[o+2]=c[2];dd[o+3]=255}}
-    const oc=document.createElement("canvas");oc.width=W;oc.height=H;oc.getContext("2d").putImageData(img,0,0);g.imageSmoothingEnabled=false;g.drawImage(oc,pl,pt,iw,ih)}
-  // grid lines
-  g.strokeStyle=LINE;g.lineWidth=1;for(const p of [1000,900,800,700,600,500]){g.beginPath();g.moveTo(pl,Y(p));g.lineTo(pl+iw,Y(p));g.stroke()}
-  const tickH=xs.span<=72?6:12;for(let t=Math.ceil(t0/3600e3/tickH)*tickH*3600e3;t<=tEnd;t+=tickH*3600e3){g.beginPath();g.moveTo(X(t),pt);g.lineTo(X(t),pt+ih);if(showPW){g.moveTo(X(t),sy);g.lineTo(X(t),sy+sh)}g.stroke()}
-  // contours via marching squares on the (time, ln p) grid
-  const contour=(F,val,style)=>{g.save();g.beginPath();g.rect(pl,pt,iw,ih);g.clip();g.strokeStyle=style.c;g.lineWidth=style.w;g.setLineDash(style.d||[]);g.beginPath();const labels=[];
-    const P=(i,k)=>[X(rows[i].t),Y(ps[k])];
-    for(let i=0;i<rows.length-1;i++)for(let k=0;k<NY;k++){const a=F[i][k],b=F[i+1][k],c=F[i+1][k+1],d=F[i][k+1];const idx=(a>val?1:0)|(b>val?2:0)|(c>val?4:0)|(d>val?8:0);if(idx===0||idx===15)continue;
-      const lerp=(p1,p2,v1,v2)=>{const f=(val-v1)/(v2-v1);return [p1[0]+(p2[0]-p1[0])*f,p1[1]+(p2[1]-p1[1])*f]};
-      const A=P(i,k),B=P(i+1,k),Cc=P(i+1,k+1),Dd=P(i,k+1),e={b:()=>lerp(A,B,a,b),r:()=>lerp(B,Cc,b,c),t:()=>lerp(Dd,Cc,d,c),l:()=>lerp(A,Dd,a,d)};
-      const segs={1:["l","b"],2:["b","r"],3:["l","r"],4:["r","t"],5:["l","t","b","r"],6:["b","t"],7:["l","t"],8:["t","l"],9:["t","b"],10:["t","r","l","b"],11:["t","r"],12:["r","l"],13:["r","b"],14:["b","l"]}[idx];
-      for(let s=0;s<segs.length;s+=2){const p1=e[segs[s]](),p2=e[segs[s+1]]();g.moveTo(p1[0],p1[1]);g.lineTo(p2[0],p2[1]);if(style.label&&i%12===6&&labels.length<40)labels.push(p1)}}
-    g.stroke();g.setLineDash([]);g.restore();
-    if(style.label){g.fillStyle=style.c;g.font=`10px ${mono}`;g.textAlign="center";const put=[];for(const [x,y] of labels){if(put.some(([a,b])=>Math.hypot(a-x,b-y)<60))continue;put.push([x,y]);g.fillText(style.label,x,y-3)}g.font=`11px ${mono}`}};
-  if(xs.opts.rh){for(const v of [70,80,90])contour(RH,v,{c:hexToRgba(css("--xs-rh3"),.55),w:.8})}
-  if(xs.opts.iso){for(let v=-20;v<=30;v+=5){if(v===0)continue;contour(TT,v,{c:"#d6404e",w:1,d:[4,3],label:String(v)})}}
-  if(xs.opts.fz)contour(TT,0,{c:"#3d7fe0",w:1.6,label:"0"});
-  // wind barbs at model levels, spaced ~26 px apart in time
-  if(xs.opts.barbs){const step=Math.max(1,Math.ceil(26/(iw/rows.length)));
-    for(let i=0;i<rows.length;i+=step){const x=X(rows[i].t);if(x<pl+6||x>pl+iw-4)continue;for(const L of rows[i].lv){if(L.p<P1||L.p>P0||L.ws==null||L.wd==null)continue;if(L.p!==1000&&lv.length>8&&[975,750,650,550].includes(L.p)&&iw/rows.length*step<34)continue;xsBarb(g,x,Y(L.p),L.wd,L.ws,FG)}}}
-  // frame & axes
-  g.strokeStyle=css("--line2");g.strokeRect(pl,pt,iw,ih);g.fillStyle=MUT;g.textAlign="right";
-  for(const p of [1000,900,800,700,600,500])g.fillText(p+"mb",pl-6,Y(p)+4);
-  // right axis: mean model height of each mandatory level, feet MSL
-  g.textAlign="left";for(const p of [1000,900,800,700,600,500]){const zs=rows.map(r=>{const L=r.lv.find(x=>x.p===p);return L?L.z:null}).filter(v=>v!=null);if(!zs.length)continue;const z=zs.reduce((a,b)=>a+b,0)/zs.length;g.fillText(`${Math.round(z*3.28084).toLocaleString()} ft`,pl+iw+6,Y(p)+4)}
-  g.textAlign="center";for(let t=Math.ceil(t0/3600e3/tickH)*tickH*3600e3;t<=tEnd;t+=tickH*3600e3){const d=new Date(t),lab=d.toLocaleString("en-US",{timeZone:"America/New_York",day:"2-digit",hour:"2-digit",hour12:false}).replace(", ","/").replace(/^(\d\d)\/24/,"$1/00");
-    g.fillText(lab,X(t),sy+sh+15);const lh=+d.toLocaleString("en-US",{timeZone:"America/New_York",hour:"numeric",hour12:false})%24;if(lh===0){g.fillStyle=FG;g.fillText(d.toLocaleDateString("en-US",{timeZone:"America/New_York",weekday:"short",month:"numeric",day:"numeric"}),X(t),sy+sh+30);g.fillStyle=MUT}}
-  // now line
-  const now=Date.now();if(now>t0&&now<tEnd){g.strokeStyle=css("--accent");g.setLineDash([3,3]);g.beginPath();g.moveTo(X(now),pt);g.lineTo(X(now),showPW?sy+sh:pt+ih);g.stroke();g.setLineDash([])}
-  // PWAT strip under the section, with the highest value marked by a line through the whole chart
-  if(showPW){const PWC="#a970ff",pws=rows.filter(r=>r.pw!=null&&r.t<=tEnd);if(pws.length>1){
-      const lo=Math.floor(Math.min(...pws.map(r=>r.pw))*4)/4,hi=Math.max(lo+.5,Math.ceil(Math.max(...pws.map(r=>r.pw))*4)/4),YP=v=>sy+sh-4-(v-lo)/(hi-lo)*(sh-16);
-      g.fillStyle=PANEL;g.fillRect(pl,sy,iw,sh);g.strokeStyle=LINE;for(let v=lo;v<=hi+1e-9;v+=.25){g.beginPath();g.moveTo(pl,YP(v));g.lineTo(pl+iw,YP(v));g.stroke()}
-      g.fillStyle=MUT;g.textAlign="right";g.fillText("PWAT",pl-6,sy+12);g.textAlign="left";g.fillText(`${hi.toFixed(2)} in`,pl+iw+6,YP(hi)+4);g.fillText(`${lo.toFixed(2)} in`,pl+iw+6,YP(lo)+4);
-      g.beginPath();pws.forEach((r,i)=>i?g.lineTo(X(r.t),YP(r.pw)):g.moveTo(X(r.t),YP(r.pw)));g.strokeStyle=PWC;g.lineWidth=2;g.stroke();g.lineWidth=1;
-      const mx=pws.reduce((a,b)=>b.pw>a.pw?b:a),mxX=X(mx.t);
-      g.strokeStyle=PWC;g.setLineDash([6,4]);g.lineWidth=1.5;g.beginPath();g.moveTo(mxX,pt);g.lineTo(mxX,sy+sh);g.stroke();g.setLineDash([]);g.lineWidth=1;
-      g.fillStyle=PWC;g.beginPath();g.arc(mxX,YP(mx.pw),4,0,Math.PI*2);g.fill();
-      const lbl=`Max PWAT ${mx.pw.toFixed(2)} in · ${new Date(mx.t).toLocaleString("en-US",{timeZone:"America/New_York",weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false})} ET`;
-      g.font=`600 12px ${mono}`;const tw=g.measureText(lbl).width;const lx=Math.min(Math.max(mxX+6,pl+4),pl+iw-tw-8);
-      g.fillStyle=hexToRgba(PANEL,.88);g.fillRect(lx-3,pt+3,tw+8,18);g.fillStyle=PWC;g.textAlign="left";g.fillText(lbl,lx+1,pt+16);g.font=`11px ${mono}`;
-      g.strokeStyle=css("--line2");g.strokeRect(pl,sy,iw,sh);
-      if(D.pwComputed){g.fillStyle=MUT;g.textAlign="right";g.font=`10px ${mono}`;g.fillText("computed 1000–500 mb",pl+iw-6,sy+12);g.font=`11px ${mono}`}}}
-}
-function hexToRgba(hex,a){const h=String(hex).trim().replace("#","");if(!/^[0-9a-f]{6}$/i.test(h))return hex;return `rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`}
-function xsBarb(c,x,y,dir,kt,col){const r=dir*Math.PI/180,L=18,ux=Math.sin(r),uy=-Math.cos(r);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=1.1;
-  if(kt<2.5){c.beginPath();c.arc(x,y,2.5,0,Math.PI*2);c.stroke();return}
-  const ex=x+ux*L,ey=y+uy*L;c.beginPath();c.moveTo(x,y);c.lineTo(ex,ey);c.stroke();let k=Math.round(kt/5)*5,pos=0;const px=-uy,py=ux,at=d=>[ex-ux*d,ey-uy*d];
-  while(k>=50){const [ax,ay]=at(pos),[bx,by]=at(pos+5);c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+px*8,ay+py*8);c.lineTo(bx,by);c.closePath();c.fill();pos+=6;k-=50}
-  while(k>=10){const [ax,ay]=at(pos);c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+px*8+ux*2,ay+py*8+uy*2);c.stroke();pos+=3.5;k-=10}
-  if(k>=5){if(pos===0)pos=3.5;const [ax,ay]=at(pos);c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+px*4+ux*1,ay+py*4+uy*1);c.stroke()}}
-// hover readout
-$("#xsChart").addEventListener("mousemove",e=>{const G=xs.grid,tip=$("#xsTip");if(!G){tip.hidden=true;return}const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-  if(x<G.pl||x>G.pl+G.iw||y<G.pt||y>(G.sh?G.sy+G.sh:G.pt+G.ih)){tip.hidden=true;return}
-  const t=G.t0+(x-G.pl)/G.iw*(G.tEnd-G.t0);let i=0;for(;i<G.rows.length-1&&G.rows[i+1].t<=t;i++);const p=Math.exp(lnp(P0)-(G.pt+G.ih-Math.min(y,G.pt+G.ih))/G.ih*(lnp(P0)-lnp(P1)));
-  const row=G.rows[i],near=row.lv.reduce((a,b)=>Math.abs(b.p-p)<Math.abs(a.p-p)?b:a);
-  tip.innerHTML=`${esc(fmtL(new Date(row.t)))} ET · ${fmtZ(new Date(row.t))}${row.pw!=null?` · PWAT ${row.pw.toFixed(2)} in`:""}<br>${near.p} mb${near.z!=null?` · ${Math.round(near.z*3.28084).toLocaleString()} ft`:""}<br>RH ${Math.round(near.rh)}% · T ${near.t.toFixed(1)} °C<br>Wind ${near.wd!=null?String(Math.round(near.wd/10)*10).padStart(3,"0")+"°":"—"} ${near.ws!=null?Math.round(near.ws)+" kt":""}`;
-  tip.hidden=false;const bw=e.currentTarget.parentElement.clientWidth;tip.style.left=Math.min(x+14,bw-200)+"px";tip.style.top=Math.max(4,y-70)+"px"});
-$("#xsChart").addEventListener("mouseleave",()=>{$("#xsTip").hidden=true});
-$("#xsModel").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;xs.model=b.dataset.k;xsSync();xs.data[xs.site+"|"+xs.model]?xsDraw():xsLoad()});
-$("#xsSpan").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;xs.span=+b.dataset.h;xsSync();xsDraw()});
-$("#xsOpts").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;xs.opts[b.dataset.k]=!xs.opts[b.dataset.k];xsSync();xsDraw()});
-$("#xsSite").onchange=()=>{xs.site=$("#xsSite").value;xsSync();xs.data[xs.site+"|"+xs.model]?xsDraw():xsLoad()};
-$("#xsRefresh").onclick=()=>{xs.data={};xsLoad()};
-window.__metconXs={load:xsLoad,draw:xsDraw};
-if(window.ResizeObserver)new ResizeObserver(()=>{if(!$("#v-meteogram").hidden)xsDraw()}).observe($("#xsChart"));
-}
+// amBuild: drawing code from astromet/ksc-meteograms meteogram.js (only change: it also returns the chart geometry for the launch overlay)
+async function amBuild(opts) {
+  const o = Object.assign({ lat: 28.4676, lon: -80.5668, site: 'KXMR', name: 'Cape Canaveral SFS', days: 7, W: 1600, H: 900, model: 'gfs' }, opts || {});
+  const MODELS = {
+    ecmwf: { label: 'ECMWF', api: 'ecmwf', mdl: 'ecmwf_ifs025', meta: 'ecmwf_ifs025', src: 'ECMWF IFS 0.25° open data via Open-Meteo', L: [1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 150] },
+    gfs: { label: 'GFS', api: 'gfs', mdl: 'gfs_global', meta: 'ncep_gfs025', src: 'NOAA GFS 0.25° via Open-Meteo', L: [1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150] },
+    ukmo: { label: 'UKMET', api: 'forecast', mdl: 'ukmo_global_deterministic_10km', meta: 'ukmo_global_deterministic_10km', src: 'UK Met Office Global 10 km via Open-Meteo', L: [1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150] },
+    icon: { label: 'ICON', api: 'dwd-icon', mdl: 'icon_global', meta: 'dwd_icon', src: 'DWD ICON Global 13 km via Open-Meteo', L: [1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150] },
+    gem: { label: 'GEM', api: 'gem', mdl: 'gem_global', meta: 'cmc_gem_gdps_15km', src: 'ECCC GEM Global 15 km via Open-Meteo', L: [1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150] },
+    hrrr: { label: 'HRRR', api: 'gfs', mdl: 'ncep_hrrr_conus', meta: 'ncep_hrrr_conus', src: 'NOAA HRRR 3 km via Open-Meteo', L: [1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150] },
+    rrfs: { label: 'RRFS', api: 'gfs', mdl: 'ncep_rrfs_conus', meta: 'ncep_rrfs_conus', src: 'NOAA RRFS 3 km via Open-Meteo', L: [1000, 975, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150] } };
+  const M = MODELS[o.model] || MODELS.gfs;
+  let L = M.L;
+  const ISO = [5, -5, -10, -15, -20];
+  const V = ['temperature', 'relative_humidity', 'wind_speed', 'wind_direction', 'geopotential_height'];
+  const hourly = V.flatMap(v => L.map(l => `${v}_${l}hPa`)).join(',');
+  const url = `https://api.open-meteo.com/v1/${M.api}?latitude=${o.lat}&longitude=${o.lon}&hourly=${hourly}&models=${M.mdl}&forecast_days=${o.days + 1}&wind_speed_unit=kn&timezone=GMT`;
+  // o.data / o.run: draw a saved run (Open-Meteo response + its run time) instead of fetching the latest
+  let d = o.data || null, lastErr = '', run = o.run ? new Date(o.run) : null;
 
+  for (let k = 0; k < 4 && !d; k++) {
+    if (k) await new Promise(r => setTimeout(r, 10000 * k));
+    try {
+      const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 60000);
+      const r = await fetch(url, {cache: 'no-store', signal: ac.signal}); const t = await r.text(); clearTimeout(tm);
+      try { const j = JSON.parse(t); if (j.error) lastErr = `HTTP ${r.status}: ${j.reason}`; else d = j; }
+      catch (e) { lastErr = `HTTP ${r.status}: ${t.slice(0, 160)}`; }
+    } catch (e) { lastErr = String(e); }
+  }
+  if (!d) throw new Error(`Open-Meteo ${M.api} failed after retries - ${lastErr}`);
+  if (d.error) throw new Error(d.reason || 'Open-Meteo error');
+  // keep only the pressure levels this model actually provides
+  L = L.filter(l => (d.hourly[`temperature_${l}hPa`] || []).some(v => v != null));
+  if (L.length < 5) throw new Error('model returned too few pressure levels');
+  if (!o.data) try { const ac2 = new AbortController(); setTimeout(() => ac2.abort(), 30000); const m = await fetch(`https://api.open-meteo.com/data/${M.meta}/static/meta.json`, {signal: ac2.signal}).then(r => r.json()); run = new Date(m.last_run_initialisation_time * 1000); } catch (e) {}
+  // 3-hourly from run time (or start of day) for `days` days
+  const times = d.hourly.time.map(t => new Date(t + ':00Z'));
+  if (!o.data && run && Date.now() - run.getTime() > 36 * 3600e3) run = null; // stale run time from the API: ignore it
+  const t0 = run ? run.getTime() : Math.floor((Date.now() - 3 * 3600e3) / (3 * 3600e3)) * 3 * 3600e3;
+  const idx = [];
+  times.forEach((t, i) => { const dt = (t.getTime() - t0) / 3600e3; if (dt >= 0 && dt <= o.days * 24 && t.getUTCHours() % 3 === 0 && d.hourly[`temperature_850hPa`][i] != null) idx.push(i); });
+  const T = idx.map(i => times[i]);
+  if (T.length < 3) throw new Error('no forecast data yet for the latest run');
+  const spanH = Math.round((T[T.length - 1].getTime() - t0) / 3600e3);
+  if (spanH < o.days * 24 - 3) o.days = spanH / 24;
+  const g = v => L.map(l => idx.map(i => d.hourly[`${v}_${l}hPa`][i]));
+  const F = { t: g('temperature'), rh: g('relative_humidity'), ws: g('wind_speed'), wd: g('wind_direction'), z: g('geopotential_height') };
+
+  if (o.pw) o.H += 150;
+  const cv = document.createElement('canvas'); cv.width = o.W; cv.height = o.H;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, o.W, o.H);
+  const PWH = o.pw ? 150 : 0; // PWAT strip under the time-height section (Metcon addition)
+  const X0 = 70, X1 = o.W - 95, Y0 = 62, Y1 = o.H - 70 - PWH;
+  const nT = T.length, nL = L.length;
+  const xOf = j => X0 + (X1 - X0) * j / (nT - 1);
+  const lp = p => Math.log(p);
+  const yOfP = p => Y1 - (Y1 - Y0) * (lp(1000) - lp(p)) / (lp(1000) - lp(150));
+  // fractional level index -> pressure (interpolate in log p)
+  const pOfK = k => { const a = Math.floor(Math.min(k, nL - 2)), f = k - a; return Math.exp(lp(L[a]) + (lp(L[a + 1]) - lp(L[a])) * f); };
+  const kOfY = y => { // invert yOfP then find fractional level
+    const p = Math.exp(lp(1000) - (Y1 - y) / (Y1 - Y0) * (lp(1000) - lp(150)));
+    for (let a = 0; a < nL - 1; a++) if (p <= L[a] && p >= L[a + 1]) return a + (lp(L[a]) - lp(p)) / (lp(L[a]) - lp(L[a + 1]));
+    return p > 1000 ? 0 : nL - 1;
+  };
+  const bil = (A, k, j) => { // A[level][time]
+    const a = Math.max(0, Math.min(nL - 2, Math.floor(k))), b = Math.max(0, Math.min(nT - 2, Math.floor(j)));
+    const fk = k - a, fj = j - b;
+    const v00 = A[a][b], v01 = A[a][b + 1], v10 = A[a + 1][b], v11 = A[a + 1][b + 1];
+    if ([v00, v01, v10, v11].some(v => v == null)) return null;
+    return v00 * (1 - fk) * (1 - fj) + v01 * (1 - fk) * fj + v10 * fk * (1 - fj) + v11 * fk * fj;
+  };
+
+  // --- RH shading (raster, bilinear) ---
+  const img = c.getImageData(X0, Y0, X1 - X0 + 1, Y1 - Y0 + 1);
+  const cols = [[255, 255, 255], [152, 222, 140], [86, 180, 82], [40, 120, 50]]; // <70, 70-80, 80-90, >=90
+  const kRow = []; for (let y = Y0; y <= Y1; y++) kRow.push(kOfY(y));
+  for (let yy = 0; yy <= Y1 - Y0; yy++) {
+    const k = kRow[yy];
+    for (let xx = 0; xx <= X1 - X0; xx++) {
+      const j = xx / (X1 - X0) * (nT - 1);
+      const v = bil(F.rh, k, j); const cl = v == null ? 0 : v >= 90 ? 3 : v >= 80 ? 2 : v >= 70 ? 1 : 0;
+      const p = (yy * img.width + xx) * 4; const col = cols[cl];
+      img.data[p] = col[0]; img.data[p + 1] = col[1]; img.data[p + 2] = col[2]; img.data[p + 3] = 255;
+    }
+  }
+  c.putImageData(img, X0, Y0);
+
+  // --- marching squares contour lines on refined grid ---
+  const R = 4, gk = (nL - 1) * R + 1, gj = (nT - 1) * R + 1;
+  const grid = A => { const G = []; for (let a = 0; a < gk; a++) { const row = []; for (let b = 0; b < gj; b++) row.push(bil(A, a / R, b / R)); G.push(row); } return G; };
+  const px = (a, b) => [xOf(b / R), yOfP(pOfK(a / R))];
+  function contour(G, lev) {
+    const segs = [];
+    for (let a = 0; a < gk - 1; a++) for (let b = 0; b < gj - 1; b++) {
+      const v = [G[a][b], G[a][b + 1], G[a + 1][b + 1], G[a + 1][b]];
+      if (v.some(x => x == null)) continue;
+      const P = [[a, b], [a, b + 1], [a + 1, b + 1], [a + 1, b]];
+      const pts = [];
+      for (let e = 0; e < 4; e++) {
+        const v1 = v[e], v2 = v[(e + 1) % 4];
+        if ((v1 < lev) !== (v2 < lev)) { const f = (lev - v1) / (v2 - v1); const p1 = P[e], p2 = P[(e + 1) % 4]; pts.push(px(p1[0] + (p2[0] - p1[0]) * f, p1[1] + (p2[1] - p1[1]) * f)); }
+      }
+      if (pts.length >= 2) segs.push([pts[0], pts[1]]);
+      if (pts.length === 4) segs.push([pts[2], pts[3]]);
+    }
+    return segs;
+  }
+  const strokeSegs = (segs, color, w, dash) => { c.save(); c.strokeStyle = color; c.lineWidth = w; c.setLineDash(dash || []); c.beginPath(); for (const [p, q] of segs) { c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); } c.stroke(); c.restore(); };
+  c.save(); c.beginPath(); c.rect(X0, Y0, X1 - X0, Y1 - Y0); c.clip();
+  const GR = grid(F.rh); for (const lev of [70, 80, 90]) strokeSegs(contour(GR, lev), '#1d5a26', 1);
+  // isotherms
+  const GT = grid(F.t);
+  for (const lev of ISO) strokeSegs(contour(GT, lev), '#d7191c', 1.4, [7, 5]);
+  strokeSegs(contour(GT, 0), '#1f3fd6', 2.2);
+  c.restore();
+  // isotherm labels: every 12 columns, label where T crosses each 5C value
+  c.font = '12px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let j = 4; j < nT - 1; j += 12) {
+    for (let a = 0; a < nL - 1; a++) {
+      const t1 = F.t[a][j], t2 = F.t[a + 1][j]; if (t1 == null || t2 == null) continue;
+      const lo = Math.min(t1, t2), hi = Math.max(t1, t2);
+      for (const lev of [5, 0, -5, -10, -15, -20]) {
+        if (lev < lo || lev > hi || (lev === hi && lev === lo)) continue;
+        const f = (lev - t1) / (t2 - t1); const y = yOfP(Math.exp(lp(L[a]) + (lp(L[a + 1]) - lp(L[a])) * f)); const x = xOf(j);
+        const s = lev > 0 ? '+' + lev : String(lev); const w = c.measureText(s).width + 4;
+        c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillRect(x - w / 2, y - 7, w, 14);
+        c.fillStyle = lev === 0 ? '#1f3fd6' : '#d7191c'; c.fillText(s, x, y);
+      }
+    }
+  }
+  // time grid
+  c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1;
+  T.forEach((t, j) => { if (t.getUTCHours() % 6 === 0) { c.beginPath(); c.moveTo(xOf(j), Y0); c.lineTo(xOf(j), Y1); c.stroke(); } });
+  // wind barbs at every level, at the densest of 1/3/6-hourly that leaves >= 24 px between columns
+  // (3-hourly on the 7-day charts, hourly on the 48-hour HRRR); staffs shrink a little to fit
+  const tB0 = T[0].getTime(), tB1 = T[nT - 1].getTime();
+  const pxPerH = (X1 - X0) / ((tB1 - tB0) / 3600e3);
+  const bStep = [1, 3, 6].find(h => h * pxPerH >= 24) || 6;
+  const bLen = Math.max(20, Math.min(26, bStep * pxPerH * 0.85));
+  const barbColor = s => s >= 60 ? '#7b2fbe' : s >= 40 ? '#c8102e' : s >= 20 ? '#f07800' : '#111';
+  function barb(x, y, spd, dir) {
+    const col = barbColor(spd); c.save(); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 1.4;
+    const len = bLen, th = (dir) * Math.PI / 180; // staff points toward where wind comes FROM
+    const ux = Math.sin(th), uy = -Math.cos(th);
+    const ex = x + ux * len, ey = y + uy * len;
+    if (spd < 2.5) { c.beginPath(); c.arc(x, y, 3.5, 0, 2 * Math.PI); c.stroke(); c.restore(); return; }
+    c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke();
+    // feathers on the clockwise side (NH)
+    const fx = -uy, fy = ux; // perpendicular
+    let s = Math.round(spd / 5) * 5, pos = 0;
+    const step = 4.5;
+    while (s >= 50) { const bx = ex - ux * pos, by = ey - uy * pos; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + fx * 11 - ux * 3, by + fy * 11 - uy * 3); c.lineTo(bx - ux * 7, by - uy * 7); c.closePath(); c.fill(); pos += 8.5; s -= 50; }
+    while (s >= 10) { const bx = ex - ux * pos, by = ey - uy * pos; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + fx * 11 + ux * 3, by + fy * 11 + uy * 3); c.stroke(); pos += step; s -= 10; }
+    if (s >= 5) { if (pos === 0) pos = step; const bx = ex - ux * pos, by = ey - uy * pos; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + fx * 6 + ux * 1.5, by + fy * 6 + uy * 1.5); c.stroke(); }
+    c.restore();
+  }
+  times.forEach((t, i) => {
+    const ms = t.getTime(); if (ms < tB0 || ms > tB1 || t.getUTCHours() % bStep !== 0) return;
+    const x = X0 + (X1 - X0) * (ms - tB0) / (tB1 - tB0);
+    L.forEach(p => { const s = d.hourly[`wind_speed_${p}hPa`][i], dr = d.hourly[`wind_direction_${p}hPa`][i]; if (s == null || dr == null) return; barb(x, yOfP(p), s, dr); });
+  });
+  // frame & axes
+  // present-time marker
+  const tS = T[0].getTime(), tE = T[nT - 1].getTime(), tNow = Date.now();
+  if (tNow >= tS && tNow <= tE) {
+    const xn = X0 + (X1 - X0) * (tNow - tS) / (tE - tS);
+    c.save(); c.strokeStyle = '#e00000'; c.lineWidth = 5; c.setLineDash([]);
+    c.beginPath(); c.moveTo(xn, Y0); c.lineTo(xn, Y1); c.stroke();
+    c.font = 'bold 20px Arial'; c.textAlign = 'center'; c.textBaseline = 'bottom';
+    const lw = c.measureText('NOW').width + 10;
+    c.fillStyle = '#fff'; c.fillRect(xn - lw / 2, Y1 - 25, lw, 23);
+    c.strokeStyle = '#e00000'; c.lineWidth = 1.5; c.strokeRect(xn - lw / 2, Y1 - 25, lw, 23);
+    c.fillStyle = '#e00000'; c.fillText('NOW', xn, Y1 - 4); c.restore();
+  }
+  c.strokeStyle = '#000'; c.lineWidth = 1.5; c.setLineDash([]); c.strokeRect(X0, Y0, X1 - X0, Y1 - Y0);
+  c.fillStyle = '#000'; c.font = 'bold 13px Arial'; c.textAlign = 'right'; c.textBaseline = 'middle';
+  const skip = L.length > 12 ? [975, 925, 650, 550, 450] : [];
+  L.forEach((p, a) => { if (skip.includes(p)) return; c.fillText(String(p), X0 - 8, yOfP(p)); });
+  c.textAlign = 'left';
+  L.forEach((p, a) => { if (skip.includes(p)) return; const zs = F.z[a].filter(v => v != null); const ft = Math.round(zs.reduce((s, v) => s + v, 0) / zs.length * 3.28084); c.fillText(ft.toLocaleString('en-US'), X1 + 8, yOfP(p)); });
+  c.save(); c.translate(18, (Y0 + Y1) / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.font = 'bold 13px Arial'; c.fillText('Pressure (mb)', 0, 0); c.restore();
+  c.save(); c.translate(o.W - 14, (Y0 + Y1) / 2); c.rotate(Math.PI / 2); c.textAlign = 'center'; c.font = 'bold 13px Arial'; c.fillText('Approx. height (ft MSL)', 0, 0); c.restore();
+  c.textAlign = 'center'; c.textBaseline = 'top'; c.font = 'bold 13px Arial';
+  const pad = n => String(n).padStart(2, '0');
+  T.forEach((t, j) => { if (t.getUTCHours() % 12 === 0) c.fillText(`${pad(t.getUTCDate())}/${pad(t.getUTCHours())}Z`, xOf(j), Y1 + 8); });
+  // --- PWAT (Metcon addition): integrated from this model's 1000 mb to top-level T/RH, hourly; strip + max line ---
+  let pws = [], pwMax = null;
+  if (o.pw) {
+    const esat = tc => 6.112 * Math.exp(17.67 * tc / (tc + 243.5));
+    const tB0p = T[0].getTime(), tB1p = T[nT - 1].getTime();
+    times.forEach((t, i) => {
+      const ms = t.getTime(); if (ms < tB0p || ms > tB1p) return;
+      let mm = 0, ok = true;
+      const q = p => { const tc = d.hourly[`temperature_${p}hPa`][i], rh = d.hourly[`relative_humidity_${p}hPa`][i]; if (tc == null || rh == null) { ok = false; return 0; } const e = Math.max(0, rh) / 100 * esat(tc); return 0.622 * e / (p - 0.378 * e); };
+      for (let a = 0; a < L.length - 1; a++) mm += (q(L[a]) + q(L[a + 1])) / 2 * (L[a] - L[a + 1]) * 100 / 9.81;
+      if (ok) pws.push({ t: ms, v: mm / 25.4 });
+    });
+    const xT = ms => X0 + (X1 - X0) * (ms - tB0p) / (tB1p - tB0p);
+    const SY0 = Y1 + 34, SY1 = o.H - 34, PC = '#6a3dbd';
+    if (pws.length > 1) {
+      const lo = Math.floor(Math.min(...pws.map(r => r.v)) * 4) / 4, hi = Math.max(lo + 0.5, Math.ceil(Math.max(...pws.map(r => r.v)) * 4) / 4);
+      const yv = v => SY1 - 6 - (v - lo) / (hi - lo) * (SY1 - SY0 - 14);
+      c.fillStyle = '#fff'; c.fillRect(X0, SY0, X1 - X0, SY1 - SY0);
+      c.strokeStyle = 'rgba(0,0,0,0.15)'; c.lineWidth = 1;
+      for (let v = lo; v <= hi + 1e-9; v += 0.25) { c.beginPath(); c.moveTo(X0, yv(v)); c.lineTo(X1, yv(v)); c.stroke(); }
+      T.forEach(t => { if (t.getUTCHours() % 6 === 0) { const x = xT(t.getTime()); c.beginPath(); c.moveTo(x, SY0); c.lineTo(x, SY1); c.stroke(); } });
+      c.beginPath(); pws.forEach((r, k) => k ? c.lineTo(xT(r.t), yv(r.v)) : c.moveTo(xT(r.t), yv(r.v))); c.strokeStyle = PC; c.lineWidth = 2.5; c.stroke();
+      pwMax = pws.reduce((a, b) => b.v > a.v ? b : a);
+      const mx = xT(pwMax.t);
+      c.save(); c.strokeStyle = PC; c.lineWidth = 2; c.setLineDash([8, 5]); c.beginPath(); c.moveTo(mx, Y0); c.lineTo(mx, Y1); c.moveTo(mx, SY0); c.lineTo(mx, SY1); c.stroke(); c.restore();
+      c.fillStyle = PC; c.beginPath(); c.arc(mx, yv(pwMax.v), 5, 0, 2 * Math.PI); c.fill();
+      c.strokeStyle = '#000'; c.lineWidth = 1.5; c.strokeRect(X0, SY0, X1 - X0, SY1 - SY0);
+      c.font = 'bold 13px Arial'; c.fillStyle = '#000'; c.textBaseline = 'middle';
+      c.textAlign = 'right'; c.fillText('PWAT', X0 - 8, SY0 + 10); c.font = '12px Arial'; c.fillText('(in)', X0 - 8, SY0 + 26);
+      c.textAlign = 'left'; c.font = 'bold 13px Arial'; c.fillText(hi.toFixed(2), X1 + 8, yv(hi)); c.fillText(lo.toFixed(2), X1 + 8, yv(lo));
+      const md = new Date(pwMax.t), p2 = n => String(n).padStart(2, '0');
+      const et = md.toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', timeZoneName: 'short' }).replace(/ AM/, ' a.m.').replace(/ PM/, ' p.m.');
+      const lab = `Max PWAT ${pwMax.v.toFixed(2)} in · ${p2(md.getUTCDate())}/${p2(md.getUTCHours())}Z (${et})`;
+      c.font = 'bold 15px Arial'; const lw = c.measureText(lab).width + 14, lx = Math.min(Math.max(mx + 6, X0 + 4), X1 - lw - 4), ly = SY0 + 6;
+      c.fillStyle = 'rgba(255,255,255,0.92)'; c.fillRect(lx, ly, lw, 24); c.strokeStyle = PC; c.lineWidth = 1.5; c.strokeRect(lx, ly, lw, 24);
+      c.fillStyle = PC; c.textAlign = 'left'; c.fillText(lab, lx + 7, ly + 12);
+      c.textBaseline = 'alphabetic';
+    }
+  }
+  // title + legend
+  const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const rs = run ? `${pad(run.getUTCHours())}Z ${pad(run.getUTCDate())} ${mon[run.getUTCMonth()]} ${run.getUTCFullYear()}` : 'latest run';
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = 'bold 19px Arial'; c.fillStyle = '#000';
+  c.fillText(`${M.label} ${rs}  |  ${o.site} ${o.name}  |  ${o.days >= 5 ? Math.round(o.days) + '-Day' : Math.round(o.days * 24) + '-Hour'} Time-Height Section`, X0, 26);
+  c.font = '13px Arial'; c.fillStyle = '#333';
+  c.fillText(`Grid point ${d.latitude.toFixed(2)}N ${Math.abs(d.longitude).toFixed(2)}W  •  Times UTC  •  Data: ${M.src}`, X0, 46);
+  // legend (right of title)
+  let lx = X1 - 560; const ly = 34;
+  const sw = (fill, label) => { c.fillStyle = fill; c.fillRect(lx, ly - 10, 16, 12); c.strokeStyle = '#1d5a26'; c.lineWidth = 1; c.strokeRect(lx, ly - 10, 16, 12); c.fillStyle = '#000'; c.font = '12px Arial'; c.fillText(label, lx + 20, ly); lx += 20 + c.measureText(label).width + 12; };
+  sw('rgb(152,222,140)', 'RH ≥70%'); sw('rgb(86,180,82)', '≥80%'); sw('rgb(40,120,50)', '≥90%');
+  c.strokeStyle = '#d7191c'; c.setLineDash([7, 5]); c.lineWidth = 1.2; c.beginPath(); c.moveTo(lx, ly - 4); c.lineTo(lx + 24, ly - 4); c.stroke(); c.setLineDash([]); c.fillStyle = '#000'; c.fillText('+5 to -20 °C', lx + 28, ly); lx += 28 + c.measureText('+5 to -20 °C').width + 12;
+  c.strokeStyle = '#1f3fd6'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(lx, ly - 4); c.lineTo(lx + 24, ly - 4); c.stroke(); c.fillStyle = '#000'; c.fillText('0°C', lx + 28, ly); lx += 28 + c.measureText('0°C').width + 14;
+  for (const [col, lab] of [['#111', '<20'], ['#f07800', '20-39'], ['#c8102e', '40-59'], ['#7b2fbe', '60+ kt']]) { c.fillStyle = col; c.font = 'bold 12px Arial'; c.fillText(lab, lx, ly); lx += c.measureText(lab).width + 8; }
+  return { canvas: cv, run, url, hours: Math.round(o.days * 24), geo: { X0, X1, Y0, Y1, W: o.W, H: o.H, tS: T[0].getTime(), tE: T[nT - 1].getTime() }, pws, pwMax };
+}
+const AM_SITES={KXMR:[28.4884,-80.5778,"Cape Canaveral SFS"],KCOF:[28.2349,-80.6101,"Patrick SFB"],KTTS:[28.6150,-80.6945,"Kennedy Space Center"]};
+const AM_MODELS=[["gfs","GFS","7 days"],["ecmwf","ECMWF","7 days"],["ukmo","UKMET","~7 days"],["icon","ICON","7 days"],["gem","GEM","7 days"],["rrfs","RRFS","84 hours"],["hrrr","HRRR","48 hours"]];
+const AM_RAW="https://raw.githubusercontent.com/Astromet/ksc-meteograms/runs/"; // astromet's saved runs (KXMR only)
+const AM_CYCLE_ONLY=["hrrr"];
+const am={site:store.get("am.site","KXMR"),model:store.get("am.model","gfs"),sel:"",cache:{},latestRun:{},saved:null,savedP:null,cur:null,started:false};
+if(!AM_SITES[am.site])am.site="KXMR";if(!AM_MODELS.some(m=>m[0]===am.model))am.model="gfs";
+$("#amSite").value=am.site;
+$("#amTabs").innerHTML=AM_MODELS.map(([k,l,len])=>`<button class="amtab" role="tab" type="button" data-k="${k}" aria-selected="false">${l}<small id="am-s-${k}">${len}</small></button>`).join("");
+const amRun=$("#amRun"),amMsg=$("#amMsg"),amInner=$("#amInner");
+const amOpts=extra=>{const [la,lo,nm]=AM_SITES[am.site];return Object.assign({lat:la,lon:lo,site:am.site,name:nm,W:1600,H:889,pw:true},extra)};
+const amSaved=m=>am.site==="KXMR"?((am.saved||{})[m]||[]):[];
+function amLoadSaved(){return am.savedP=fetch(AM_RAW+"index.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():{}).then(j=>{am.saved=(j&&j.runs)||{}}).catch(()=>{am.saved={}})}
+const amFromSaved=(m,run)=>fetch(`${AM_RAW}${m}/${run.slice(0,4)}${run.slice(5,7)}${run.slice(8,10)}${run.slice(11,13)}.json`,{cache:"no-store"})
+  .then(r=>{if(!r.ok)throw new Error(`saved run not found (HTTP ${r.status}).`);return r.json()})
+  .then(j=>amBuild(amOpts({model:m,data:j,run:j.run})));
+function amLatest(m){
+  if(!AM_CYCLE_ONLY.includes(m)||am.site!=="KXMR")return amBuild(amOpts({model:m}));
+  return (am.savedP||amLoadSaved()).then(()=>{const s=amSaved(m).slice().sort().reverse()[0];
+    if(s&&Date.now()-Date.parse(s)<12*3600e3)return amFromSaved(m,s);
+    return amBuild(amOpts({model:m})).then(r=>Object.assign(r,{hourly:true}))})}
+function amGet(m,run){const site=am.site,key=site+"|"+m+"|"+(run||"");
+  if(!am.cache[key])am.cache[key]=(run?amFromSaved(m,run):amLatest(m).then(r=>{
+      if(site===am.site){const len=r.hours>=120?Math.round(r.hours/24)+" days":r.hours+" hours";
+        $("#am-s-"+m).textContent=(r.run?`${pad(r.run.getUTCHours())}Z ${r.hourly?"hourly ":""}run · `:"")+len}
+      if(r.run)am.latestRun[site+"|"+m]=r.run;if(m===am.model&&site===am.site)amFillRuns(m);return r})
+  ).catch(e=>{delete am.cache[key];throw e});
+  return am.cache[key]}
+const AMDOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],AMMON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const amFmt=d=>`${pad(d.getUTCHours())}Z ${AMDOW[d.getUTCDay()]} ${pad(d.getUTCDate())} ${AMMON[d.getUTCMonth()]}`;
+function amFillRuns(m){
+  const lr=am.latestRun[am.site+"|"+m],all=amSaved(m).map(x=>new Date(x)).sort((a,b)=>b-a),ref=lr||all[0],H6=6*3600e3;
+  let c0=ref?Math.floor(ref.getTime()/H6)*H6:0;if(ref&&c0===ref.getTime())c0-=H6;
+  const prev=ref?[0,1,2,3].map(k=>all.find(d=>d.getTime()===c0-k*H6)).filter(Boolean):[];
+  amRun.innerHTML="";amRun.add(new Option("Latest"+(lr?` · ${amFmt(lr)}`:""),""));
+  prev.forEach(d=>amRun.add(new Option(amFmt(d)+(ref?` · ${Math.round((ref-d)/3600e3)} h earlier`:""),d.toISOString().slice(0,19)+"Z")));
+  if(!prev.length){const o=new Option(am.site!=="KXMR"?"Earlier runs: KXMR only":am.saved?"No earlier runs saved yet":"Loading earlier runs…","-");o.disabled=true;amRun.add(o)}
+  amRun.value=am.sel;if(amRun.value!==am.sel){am.sel="";amRun.value=""}
+  $("#amRunPick").classList.toggle("old",!!am.sel)}
+async function amShow(m,keepRun){
+  if(!keepRun)am.sel="";am.model=m;store.set("am.model",m);amFillRuns(m);
+  const want=am.sel,site=am.site;
+  document.querySelectorAll("#amTabs .amtab").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.k===m)));
+  amInner.querySelectorAll("canvas,.amlx").forEach(c=>c.remove());am.cur=null;
+  amMsg.hidden=false;amMsg.className="ammsg";amMsg.textContent=want?"Loading saved run…":"Fetching model data…";
+  const label=AM_MODELS.find(x=>x[0]===m)[1];$("#xsMeta").textContent=`${site} · ${label} · loading…`;
+  try{const r=await amGet(m,want);if(am.model!==m||am.sel!==want||am.site!==site)return;
+    r.canvas.setAttribute("aria-label",`${label} time-height meteogram for ${site}`+(want?`, ${amFmt(new Date(want))} run`:""));
+    amInner.prepend(r.canvas);amMsg.hidden=true;am.cur=r;
+    $("#xsMeta").textContent=`${site} · ${label} ${r.run?amFmt(r.run)+" run":"latest run"}${want?" (earlier run)":""}${r.pwMax?` · max PWAT ${r.pwMax.v.toFixed(2)} in ${fmtZ(new Date(r.pwMax.t))}`:""} · drawn ${fmtZ(new Date())}`;
+    amMarks()}
+  catch(e){if(am.model!==m||am.sel!==want||am.site!==site)return;amMsg.className="ammsg err";amMsg.textContent="Could not load this model: "+e.message+" Try Refresh data in a minute.";$("#xsMeta").textContent=`${site} · ${label} · couldn't load`}}
+async function amPrefetch(){const site=am.site;for(const [m] of AM_MODELS){if(am.site!==site)return;if(m!==am.model){try{await amGet(m)}catch(e){}}}}
+// ER launches from the Launch Schedule tab: only those with a real launch time (not month/day placeholders)
+function amLaunches(){const exact=r=>{const p=(r.prec||"").toLowerCase();return r.manual||!p||p==="minute"||p==="second"||p==="hour"};
+  return [...(typeof llData!=="undefined"?llData:[]),...store.get("manual",[]).map(m=>({...m,manual:true}))]
+    .filter(exact).map(r=>({...r,t:Date.parse(r.net)})).filter(r=>r.t>Date.now()-12*3600e3).sort((a,b)=>a.t-b.t)}
+let amNextT=0;
+function amMarks(){
+  const L=amLaunches(),nx=L.find(r=>r.t>Date.now()),box=$("#amNext"),G=am.cur?.geo;
+  amInner.querySelectorAll(".amlx").forEach(x=>x.remove());
+  if(!nx){amNextT=0;box.innerHTML=`<span class="k"><i></i>Next ER launch</span><span class="off">No Eastern Range launch with a firm time in the schedule.</span>`}
+  else{amNextT=nx.t;const d=new Date(nx.t),inR=G&&nx.t>=G.tS&&nx.t<=G.tE;
+    const where=nx.manual?nx.pad:[padShort(nx.pad)||"Pad TBD",locShort(nx.loc)].filter(Boolean).join(", ");
+    box.innerHTML=`<span class="k"><i></i>Next ER launch</span><b>${esc(nx.mis||nx.veh)}</b><span>${esc([nx.veh,where].filter(Boolean).join(" · "))}</span><span class="mono">${esc(fmtET(d))} · ${fmtZ(d)}</span><span class="cd" id="amCd"></span>`+
+      (G&&inR?(()=>{const pw=(am.cur.pws||[]).reduce((a,b)=>!a||Math.abs(b.t-nx.t)<Math.abs(a.t-nx.t)?b:a,null);return pw?`<span class="pwl">PWAT at T-0 <b>${pw.v.toFixed(2)} in</b></span>`:""})():"")+
+      (G?`<span class="off">${inR?"marked on the chart":nx.t>G.tE?"after this run's last forecast hour":""}</span>`:"");amCd()}
+  if(!G)return;
+  let row=0;
+  for(const r of L){if(r.t<G.tS||r.t>G.tE)continue;const isN=r===nx,d=new Date(r.t),x=G.X0+(G.X1-G.X0)*(r.t-G.tS)/(G.tE-G.tS);
+    const el=document.createElement("div");el.className="amlx"+(isN?"":" oth")+(x>G.X1-260?" flip":"");
+    el.style.left=(x/G.W*100)+"%";el.style.top=(G.Y0/G.H*100)+"%";el.style.height=((G.Y1-G.Y0)/G.H*100)+"%";
+    const lab=document.createElement("span");lab.textContent=`▲ ${isN?"NEXT · ":""}${r.mis||r.veh} · ${pad(d.getUTCDate())}/${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}Z`;
+    lab.style.top=(6+(row++%3)*26)+"px";el.title=`${r.veh||""} ${r.mis||""} · ${fmtET(d)}`;el.appendChild(lab);amInner.appendChild(el)}}
+function amCd(){const el=$("#amCd");if(!el||!amNextT)return;let s=Math.max(0,Math.round((amNextT-Date.now())/1000));const dd=Math.floor(s/86400);s%=86400;el.textContent=`T−${dd?dd+"d ":""}${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`}
+setInterval(amCd,1000);
+$("#amTabs").addEventListener("click",e=>{const b=e.target.closest(".amtab");if(b)amShow(b.dataset.k).then(()=>{})});
+$("#amTabs").addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;e.preventDefault();e.stopPropagation();
+  const i=AM_MODELS.findIndex(x=>x[0]===am.model),n=AM_MODELS[(i+(e.key==="ArrowRight"?1:AM_MODELS.length-1))%AM_MODELS.length][0];
+  amShow(n);$(`#amTabs [data-k="${n}"]`).focus()});
+amRun.addEventListener("change",()=>{am.sel=amRun.value==="-"?"":amRun.value;amShow(am.model,true)});
+$("#amSite").onchange=()=>{am.site=$("#amSite").value;store.set("am.site",am.site);AM_MODELS.forEach(([k,,len])=>$("#am-s-"+k).textContent=len);amShow(am.model).then(amPrefetch)};
+$("#amRefresh").onclick=()=>{am.cache={};amLoadSaved().then(()=>amFillRuns(am.model));amShow(am.model,true).then(amPrefetch)};
+function amStart(){if(am.started){amMarks();return}am.started=true;amLoadSaved().then(()=>amFillRuns(am.model));amShow(am.model).then(amPrefetch)}
+// same hooks the dashboard already calls (tab load, theme / wall redraw) plus a launch-schedule hook
+window.__metconXs={load:amStart,draw:amMarks,marks:amMarks};
+}
 /* ---------- 7 meteogram (NWS grid) ---------- */
 let mg=null,mgSpan=48;
 function expandGrid(prop,conv){const out=[];if(!prop?.values)return out;
