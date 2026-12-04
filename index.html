@@ -249,12 +249,22 @@ body.wall .atr{min-height:calc(100vh - 90px);min-height:calc(100dvh - 90px)}
 body.wall .atr-foot .note,body.wall #atrEdit,body.wall .atr-edit{display:none}
 .imgcell .cap .qsel{font:600 11px var(--f-ui);letter-spacing:.06em;text-transform:uppercase;background:var(--bg);color:var(--fg);border:1px solid var(--line2);border-radius:3px;padding:2px 4px;cursor:pointer;width:auto;max-width:100%}
 body.wall .imgcell .cap .qsel{font-size:13px}
-/* Model analysis: true 2x2 quad, sized so all four panels fit on one screen */
-#quad{grid-template-columns:repeat(2,minmax(0,1fr))}
-#quad .imgbox{min-height:0}
-#quad .imgbox img{width:auto;max-width:100%;max-height:calc((100vh - 300px)/2);max-height:calc((100dvh - 300px)/2);min-height:180px;object-fit:contain;margin:0 auto}
-body.wall #quad .imgbox img{max-height:calc((100vh - 200px)/2);max-height:calc((100dvh - 200px)/2)}
-@media (max-width:700px){#quad{grid-template-columns:minmax(0,1fr)}#quad .imgbox img{max-height:none}}
+/* Model analysis: framed 2x2 quad sized to fill the screen. Fill = zoom/crop the 4:3 SPC maps to the panel (no stretching); Fit = whole map */
+#v-analysis section.panel:has(#quad){background:none;border:0}
+#quad{--qh:calc((100vh - 322px)/2);--qh:calc((100dvh - 322px)/2);--qa:1.6;--qg:12px;grid-template-columns:repeat(2,max-content);justify-content:center;gap:var(--qg);background:none}
+body.wall #quad{--qh:calc((100vh - 242px)/2);--qh:calc((100dvh - 242px)/2);--qg:14px}
+#quad .imgcell{width:min(calc((100vw - 32px - var(--qg))/2),calc(max(220px,var(--qh))*var(--qa)));border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:var(--panel);box-shadow:0 2px 10px -4px rgba(0,0,0,.45)}
+:root.light #quad .imgcell{box-shadow:0 2px 10px -6px rgba(16,30,40,.3)}
+#quad .imgcell .cap{align-items:center;padding:6px 10px;background:var(--raised)}
+#quad .imgbox{min-height:0;height:max(220px,var(--qh));background:#fff;overflow:hidden}
+#quad .imgbox img{width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 100%} /* crop from the top: keeps Florida and SPC's valid-time caption */
+#quad.fit{--qa:1.3333}
+#quad.fit .imgbox{background:#fff}
+#quad.fit .imgbox img{object-fit:contain;object-position:50% 50%}
+#quadFit button{min-width:44px}
+@media (max-width:700px){#quad .imgcell{width:100%}#quad .imgbox{height:auto}#quad .imgbox img{height:auto;object-fit:contain}}
+@media (max-width:700px){#quad{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){#quad .imgcell{width:100%}}
 .smwrap{overflow:hidden}
 .smwrap iframe{display:block;width:100%;height:calc(100vh - 200px);height:calc(100dvh - 200px);min-height:520px;border:0;background:#fff}
 body.wall .smwrap iframe{height:calc(100vh - 140px);height:calc(100dvh - 140px)}
@@ -559,6 +569,7 @@ tr.manual td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
   <div class="vh"><h2>Model Analysis</h2><span class="meta">SPC RAP-based mesoanalysis, current hour</span>
     <div class="act ctrl">
       <label>Sector <select id="mesoSector"><option value="18">Southeast (s18)</option><option value="19">CONUS (s19)</option></select></label>
+      <div class="seg" id="quadFit" role="group" aria-label="Map sizing"><button type="button" data-v="fill" title="Zoom the maps to fill each panel (trims a little off the top and bottom)">Fill</button><button type="button" data-v="fit" title="Show each whole map">Fit</button></div>
       <button class="btn sm" type="button" id="quadReset" title="Back to 300 / 500 / 850 / surface" hidden>Reset levels</button>
       <button class="btn sm" type="button" id="quadRefresh">Refresh</button>
       <a class="btn sm" href="https://www.spc.noaa.gov/exper/mesoanalysis/" target="_blank" rel="noopener">SPC mesoanalysis</a></div></div>
@@ -1157,6 +1168,9 @@ function loadQuad(){fresh("analysis",{t:Date.now(),label:"loaded"});
   const q=$("#quad");q.innerHTML="";
   quadSel.forEach((_,i)=>q.appendChild(quadCell(i,s)));quadDefBtn();
 }
+let quadFit=store.get("quad.fit","fill");
+function quadFitSync(){$("#quad").classList.toggle("fit",quadFit==="fit");[...$("#quadFit").children].forEach(b=>b.classList.toggle("on",b.dataset.v===quadFit))}
+quadFitSync();$("#quadFit").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;quadFit=b.dataset.v;store.set("quad.fit",quadFit);quadFitSync()});
 $("#quadReset").onclick=()=>{quadSel=[...QUAD_DEF];store.set("quad.sel",quadSel);loadQuad()};
 $("#mesoSector").value=store.get("sector","18");
 $("#mesoSector").onchange=loadQuad;loaders.analysis=loadQuad;$("#quadRefresh").onclick=loadQuad;
