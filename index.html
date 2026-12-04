@@ -412,10 +412,12 @@ body.wall .wntab{font-size:20px}body.wall .wntab td b{font-size:20px}
 .fxgrp label.na{color:var(--dim)}
 .fxmapcard{overflow:hidden}
 .fxmapbox{position:relative}
-#fxMap{height:calc(100vh - 300px);height:calc(100dvh - 300px);min-height:420px;background:#dfe3e6}
+#fxMap{height:calc(100vh - 300px);height:calc(100dvh - 300px);min-height:420px}
 body.wall #fxMap{height:calc(100vh - 230px);height:calc(100dvh - 230px)}
 body.wall .fxside{max-height:calc(100dvh - 180px)}
 .fxcanvas{pointer-events:none}
+#fxMap{background:var(--panel)}
+#fxMap .leaflet-fxlbl-pane img{filter:brightness(2.1) contrast(1.15)}
 .fxtip{position:absolute;z-index:900;pointer-events:none;background:rgba(15,22,26,.92);color:#e8eef1;border:1px solid #3a4a52;border-radius:4px;padding:6px 8px;font-size:12px;line-height:1.5;white-space:nowrap}
 .fxstat{position:absolute;left:10px;bottom:10px;z-index:850;background:rgba(15,22,26,.85);color:#e8eef1;border-radius:4px;padding:4px 9px;font-size:12px;pointer-events:none;max-width:70%}
 .fxstat:empty{display:none}
@@ -2145,8 +2147,7 @@ const FX_MODELS=[["gfs_global","GFS","ncep_gfs025"],["ecmwf_ifs025","ECMWF","ecm
 const FX_DOMS={fl:{n:"Florida & Bahamas",la:[22,32.5],lo:[-88.5,-73.5],d:.75,view:[27.4,-80.8,6]},
   se:{n:"Southeast US",la:[18,40.5],lo:[-100,-67],d:1.5,view:[30,-84,5]},
   conus:{n:"CONUS",la:[20,52.5],lo:[-130,-62.5],d:2.5,view:[37.5,-96,4]}};
-const FX_BASE={light:["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}","https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}","#111"],
-  dark:["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}","https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}","#f2f2f2"]};
+const FX_BASE={dark:["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}","https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}","#f2f2f2"]};
 // ----- colour maps (discrete steps, like Pivotal's shaded products) -----
 const hsl=(h,s,l)=>`hsl(${h},${s}%,${l}%)`;
 const stepsOf=(a,b,st,colf)=>{const o=[];for(let v=a;v<=b+1e-9;v+=st)o.push([+v.toFixed(3),colf((v-a)/(b-a||1))]);return o};
@@ -2163,15 +2164,15 @@ const CM={
 const cmAt=(cm,v)=>{if(!(v>=cm[0][0]))return null;let c=cm[0][1];for(const [t,col] of cm){if(v>=t)c=col;else break}return c};
 // ----- layer catalog -----
 const SHADES=[
-  {k:"jet250",l:"250 mb jet isotachs",f:"spd250",cm:"jet",a:.78,u:"kt"},
-  {k:"jet300",l:"300 mb jet isotachs",f:"spd300",cm:"jet",a:.78,u:"kt"},
-  {k:"vort500",l:"500 mb absolute vorticity",f:"vort500",cm:"vort",a:.75,u:"×10⁻⁵ s⁻¹"},
-  {k:"rh700",l:"700 mb relative humidity",f:"rh700",cm:"rh",a:.7,u:"%"},
-  {k:"t850",l:"850 mb temperature",f:"t850",cm:"t850",a:.6,u:"°C"},
-  {k:"t2m",l:"2 m temperature",f:"t2m",cm:"t2m",a:.6,u:"°F"},
-  {k:"td2m",l:"2 m dew point",f:"td2m",cm:"td",a:.62,u:"°F"},
-  {k:"pcp3",l:"3-h precipitation",f:"pcp3",cm:"pcp",a:.8,u:"in"},
-  {k:"cape",l:"Surface-based CAPE",f:"cape",cm:"cape",a:.7,u:"J/kg"}];
+  {k:"jet250",l:"250 mb jet isotachs",f:"spd250",cm:"jet",a:.88,u:"kt"},
+  {k:"jet300",l:"300 mb jet isotachs",f:"spd300",cm:"jet",a:.88,u:"kt"},
+  {k:"vort500",l:"500 mb absolute vorticity",f:"vort500",cm:"vort",a:.86,u:"×10⁻⁵ s⁻¹"},
+  {k:"rh700",l:"700 mb relative humidity",f:"rh700",cm:"rh",a:.8,u:"%"},
+  {k:"t850",l:"850 mb temperature",f:"t850",cm:"t850",a:.8,u:"°C"},
+  {k:"t2m",l:"2 m temperature",f:"t2m",cm:"t2m",a:.8,u:"°F"},
+  {k:"td2m",l:"2 m dew point",f:"td2m",cm:"td",a:.8,u:"°F"},
+  {k:"pcp3",l:"3-h precipitation",f:"pcp3",cm:"pcp",a:.9,u:"in"},
+  {k:"cape",l:"Surface-based CAPE",f:"cape",cm:"cape",a:.8,u:"J/kg"}];
 const CONTS=[
   {k:"z250",l:"250 mb heights (dam)",f:"z250",int:12,w:1.6},
   {k:"z300",l:"300 mb heights (dam)",f:"z300",int:12,w:1.6},
@@ -2194,10 +2195,10 @@ const NEED={spd250:[`wind_speed_250hPa`],spd300:[`wind_speed_300hPa`],vort500:lv
   z250:["geopotential_height_250hPa"],z300:["geopotential_height_300hPa"],z500:["geopotential_height_500hPa"],z700:["geopotential_height_700hPa"],z850:["geopotential_height_850hPa"]};
 const barbVars=b=>b===""?[]:b==="10m"?["wind_speed_10m","wind_direction_10m"]:lv(b);
 
-const fx={model:store.get("fx.model","gfs_global"),dom:store.get("fx.dom","fl"),base:store.get("fx.base","light"),
+const fx={model:store.get("fx.model","gfs_global"),dom:store.get("fx.dom","fl"),base:"dark",
   shade:"",conts:[],barb:"",jmax:false,preset:"",cache:{},run:{},si:0,steps:[],map:null,cv:null,timer:0,busy:0,fcache:new Map()};
 {const L0=store.get("fx.layers",null),P=PRESETS.upper;Object.assign(fx,L0&&typeof L0==="object"?{shade:L0.shade||"",conts:Array.isArray(L0.conts)?L0.conts:[],barb:L0.barb||"",jmax:!!L0.jmax,preset:L0.preset||""}:{shade:P.shade,conts:[...P.conts],barb:P.barb,jmax:P.jmax,preset:"upper"})}
-if(!FX_MODELS.some(m=>m[0]===fx.model))fx.model="gfs_global";if(!FX_DOMS[fx.dom])fx.dom="fl";if(!FX_BASE[fx.base])fx.base="light";
+if(!FX_MODELS.some(m=>m[0]===fx.model))fx.model="gfs_global";if(!FX_DOMS[fx.dom])fx.dom="fl";
 $("#fxModel").innerHTML=FX_MODELS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");$("#fxModel").value=fx.model;
 $("#fxDom").innerHTML=Object.entries(FX_DOMS).map(([k,d])=>`<option value="${k}">${d.n}</option>`).join("");$("#fxDom").value=fx.dom;
 const grid=()=>{const D=FX_DOMS[fx.dom],ny=Math.round((D.la[1]-D.la[0])/D.d)+1,nx=Math.round((D.lo[1]-D.lo[0])/D.d)+1;return{...D,ny,nx,np:ny*nx}};
@@ -2212,13 +2213,11 @@ function side(){const el=$("#fxSide");
   <div class="fxgrp"><h4>Shading</h4><label><input type="radio" name="fxSh" value=""${fx.shade?"":" checked"}>None</label>${SHADES.map(x=>`<label><input type="radio" name="fxSh" value="${x.k}"${fx.shade===x.k?" checked":""}>${esc(x.l)}</label>`).join("")}</div>
   <div class="fxgrp"><h4>Contours</h4>${CONTS.map(x=>`<label><input type="checkbox" data-c="${x.k}"${fx.conts.includes(x.k)?" checked":""}>${esc(x.l)}</label>`).join("")}
     <label><input type="checkbox" id="fxJmax"${fx.jmax?" checked":""}>Label jet maxima (≥70 kt)</label></div>
-  <div class="fxgrp"><h4>Wind barbs (kt)</h4>${BARBS.map(([k,l])=>`<label><input type="radio" name="fxBb" value="${k}"${fx.barb===k?" checked":""}>${l}</label>`).join("")}</div>
-  <div class="fxgrp"><h4>Basemap</h4>${[["light","Light gray"],["dark","Dark gray"]].map(([k,l])=>`<label><input type="radio" name="fxBase" value="${k}"${fx.base===k?" checked":""}>${l}</label>`).join("")}</div>`}
+  <div class="fxgrp"><h4>Wind barbs (kt)</h4>${BARBS.map(([k,l])=>`<label><input type="radio" name="fxBb" value="${k}"${fx.barb===k?" checked":""}>${l}</label>`).join("")}</div>`}
 $("#fxSide").addEventListener("click",e=>{const b=e.target.closest("[data-pre]");if(!b)return;const k=b.dataset.pre,P=PRESETS[k];
   if(P)Object.assign(fx,{shade:P.shade,conts:[...P.conts],barb:P.barb,jmax:P.jmax,preset:k});else Object.assign(fx,{shade:"",conts:[],barb:"",jmax:false,preset:""});
   save();side();refreshData()});
 $("#fxSide").addEventListener("change",e=>{const t=e.target;
-  if(t.name==="fxBase"){fx.base=t.value;store.set("fx.base",fx.base);setBase();draw();return}
   if(t.name==="fxSh")fx.shade=t.value;else if(t.name==="fxBb")fx.barb=t.value;else if(t.id==="fxJmax")fx.jmax=t.checked;
   else if(t.dataset.c){fx.conts=t.checked?[...new Set([...fx.conts,t.dataset.c])]:fx.conts.filter(k=>k!==t.dataset.c)}
   fx.preset="";document.querySelectorAll("#fxSide .fxpre button").forEach(b=>b.classList.remove("on"));save();refreshData()});
@@ -2284,12 +2283,16 @@ const bil=(F,G,fi,fj)=>{if(fi<0||fj<0||fi>G.ny-1||fj>G.nx-1)return NaN;const i=M
 function setBase(){if(!fx.map)return;const [b,r]=FX_BASE[fx.base];if(fx.bl)fx.map.removeLayer(fx.bl);if(fx.rl)fx.map.removeLayer(fx.rl);
   fx.bl=L.tileLayer(b,{maxZoom:10,maxNativeZoom:16,attribution:"Esri, HERE, Garmin, © OpenStreetMap · Model data: Open-Meteo"}).addTo(fx.map);fx.bl.bringToBack();
   fx.rl=L.tileLayer(r,{pane:"fxlbl",maxZoom:10,maxNativeZoom:16}).addTo(fx.map)}
-function initMap(){if(fx.map)return;const D=FX_DOMS[fx.dom];
-  fx.map=L.map("fxMap",{zoomControl:true,minZoom:3,maxZoom:9,zoomSnap:.5}).setView([D.view[0],D.view[1]],D.view[2]);
+const domBounds=()=>{const D=FX_DOMS[fx.dom];return L.latLngBounds([D.la[0],D.lo[0]],[D.la[1],D.lo[1]])};
+function fitDom(){if(!fx.map)return;const B=domBounds();fx.map.setMinZoom(0);fx.map.setMaxBounds(null);fx.map.invalidateSize();
+  const z=fx.map.getBoundsZoom(B,false);fx.map.setMinZoom(z);fx.map.fitBounds(B,{animate:false});fx.map.setMaxBounds(B.pad(.02))}
+function initMap(){if(fx.map)return;
+  fx.map=L.map("fxMap",{zoomControl:true,minZoom:3,maxZoom:9,zoomSnap:.25,maxBoundsViscosity:1});
   fx.map.createPane("fx").style.zIndex=420;const lp=fx.map.createPane("fxlbl");lp.style.zIndex=450;lp.style.pointerEvents="none";
-  fx.cv=L.DomUtil.create("canvas","fxcanvas",fx.map.getPane("fx"));setBase();
+  const mp=fx.map.createPane("fxmask");mp.style.zIndex=460;mp.style.pointerEvents="none";
+  fx.cv=L.DomUtil.create("canvas","fxcanvas",fx.map.getPane("fx"));fx.mk=L.DomUtil.create("canvas","fxcanvas",mp);setBase();fitDom();
   L.circleMarker([28.4884,-80.5778],{radius:4,color:"#e9a23b",weight:2,fillOpacity:1,pane:"fxlbl"}).addTo(fx.map);
-  fx.map.on("moveend zoomend resize",()=>{fx.cv.style.visibility="";draw()});fx.map.on("zoomstart",()=>{fx.cv.style.visibility="hidden"});
+  fx.map.on("moveend zoomend resize",()=>{fx.cv.style.visibility="";fx.mk.style.visibility="";draw()});fx.map.on("zoomstart",()=>{fx.cv.style.visibility="hidden";fx.mk.style.visibility="hidden"});
   fx.map.on("mousemove",tip);fx.map.on("mouseout",()=>{$("#fxTip").hidden=true})}
 function contourSegs(F,G,lev,R){ // marching squares on an R× bilinearly refined grid; returns segments in fractional grid coords
   const ny=(G.ny-1)*R+1,nx=(G.nx-1)*R+1,H=new Float32Array(ny*nx);
@@ -2304,7 +2307,7 @@ const exR=G=>Math.max(2,Math.min(6,Math.round(4.5/G.d))); // ~4.5° search radiu
 function extrema(F,G,rad,minV,maxOnly){const out=[];for(let i=rad;i<G.ny-rad;i++)for(let j=rad;j<G.nx-rad;j++){const v=F[i*G.nx+j];if(v!==v)continue;let isMax=true,isMin=true;
   for(let a=-rad;a<=rad&&(isMax||isMin);a++)for(let b=-rad;b<=rad;b++){if(!a&&!b)continue;const w=F[(i+a)*G.nx+j+b];if(w!==w)continue;if(w>=v)isMax=false;if(w<=v)isMin=false}
   if(isMax&&(minV==null||v>=minV))out.push({i,j,v,t:"max"});if(isMin&&!maxOnly)out.push({i,j,v,t:"min"})}return out}
-function fxBarb(c,x,y,dir,kt,col){const r=dir*Math.PI/180,L=22,ux=Math.sin(r),uy=-Math.cos(r);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=1.3;
+function fxBarb(c,x,y,dir,kt,col,lw){const r=dir*Math.PI/180,L=22,ux=Math.sin(r),uy=-Math.cos(r);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=lw||1.4;
   if(kt<2.5){c.beginPath();c.arc(x,y,3,0,Math.PI*2);c.stroke();return}
   const ex=x+ux*L,ey=y+uy*L;c.beginPath();c.moveTo(x,y);c.lineTo(ex,ey);c.stroke();let k=Math.round(kt/5)*5,pos=0;const px=-uy,py=ux,at=d=>[ex-ux*d,ey-uy*d];
   while(k>=50){const [ax,ay]=at(pos),[bx,by]=at(pos+6);c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+px*10,ay+py*10);c.lineTo(bx,by);c.closePath();c.fill();pos+=8;k-=50}
@@ -2315,8 +2318,15 @@ function draw(){if(!fx.map||!fx.cv)return;const m=fx.map,sz=m.getSize(),dpr=wind
   L.DomUtil.setPosition(cv,m.containerPointToLayerPoint([0,0]));cv.style.width=sz.x+"px";cv.style.height=sz.y+"px";
   if(cv.width!==Math.round(sz.x*dpr)||cv.height!==Math.round(sz.y*dpr)){cv.width=Math.round(sz.x*dpr);cv.height=Math.round(sz.y*dpr)}
   const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,sz.x,sz.y);
+  // crop: everything outside the model domain is covered (basemap and place labels included), with a thin frame on the edge
+  const B=domBounds(),ca=m.latLngToContainerPoint(B.getNorthWest()),cb=m.latLngToContainerPoint(B.getSouthEast());
+  {const mk=fx.mk;L.DomUtil.setPosition(mk,m.containerPointToLayerPoint([0,0]));mk.style.width=sz.x+"px";mk.style.height=sz.y+"px";
+    if(mk.width!==cv.width||mk.height!==cv.height){mk.width=cv.width;mk.height=cv.height}
+    const g=mk.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,sz.x,sz.y);g.fillStyle=css("--panel")||"#121a1e";
+    g.beginPath();g.rect(0,0,sz.x,sz.y);g.rect(ca.x,ca.y,cb.x-ca.x,cb.y-ca.y);g.fill("evenodd");g.strokeStyle="rgba(255,255,255,.35)";g.lineWidth=1;g.strokeRect(ca.x+.5,ca.y+.5,cb.x-ca.x-1,cb.y-ca.y-1)}
   const C=fx.cache[ckey()];legend();if(!C||!fx.steps.length){$("#fxValid").textContent="—";return}
-  const G=grid(),ti=fx.steps[fx.si],FG=FX_BASE[fx.base][2],HALO=fx.base==="dark"?"rgba(20,24,28,.8)":"rgba(255,255,255,.85)";
+  c.save();c.beginPath();c.rect(ca.x,ca.y,cb.x-ca.x,cb.y-ca.y);c.clip();
+  const G=grid(),ti=fx.steps[fx.si],FG=FX_BASE[fx.base][2],HALO="rgba(10,14,18,.82)",SHADOW="rgba(0,0,0,.6)";
   const P=(fi,fj)=>m.latLngToContainerPoint([G.la[0]+fi*G.d,G.lo[0]+fj*G.d]);
   // valid time label
   const t=C.times[ti],d=new Date(t),fh=C.run?Math.round((t-C.run)/3600e3):null;
@@ -2335,24 +2345,25 @@ function draw(){if(!fx.map||!fx.cv)return;const m=fx.map,sz=m.getSize(),dpr=wind
     let lo=Infinity,hi=-Infinity;for(const v of F)if(v===v){if(v<lo)lo=v;if(v>hi)hi=v}if(!isFinite(lo))continue;
     for(let lev=Math.ceil(lo/L0.int)*L0.int;lev<=hi;lev+=L0.int){const segs=contourSegs(F,G,lev,G.np<400?3:2);if(!segs.length)continue;
       let col=FG,w=L0.w,dash=[];
-      if(L0.thick){col=lev<=540?"#1f5fd6":"#d7191c";dash=lev===540?[]:[7,5];w=lev===540?2.2:1.3}
-      if(L0.iso){col=lev===0?"#1f3fd6":lev<0?"#3a78d8":"#d7191c";dash=lev===0?[]:[5,4];w=lev===0?2:1.2}
-      c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash);c.beginPath();
-      for(const [a,b] of segs){const p=P(a[0],a[1]),q=P(b[0],b[1]);c.moveTo(p.x,p.y);c.lineTo(q.x,q.y)}c.stroke();c.setLineDash([]);
+      if(L0.thick){col=lev<=540?"#7fb2ff":"#ff7a7a";dash=lev===540?[]:[7,5];w=lev===540?2.2:1.3}
+      if(L0.iso){col=lev===0?"#8fc0ff":lev<0?"#7fb2ff":"#ff7a7a";dash=lev===0?[]:[5,4];w=lev===0?2:1.2}
+      c.beginPath();for(const [a,b] of segs){const p=P(a[0],a[1]),q=P(b[0],b[1]);c.moveTo(p.x,p.y);c.lineTo(q.x,q.y)}
+      c.setLineDash(dash);c.strokeStyle=SHADOW;c.lineWidth=w+2;c.stroke();c.strokeStyle=col;c.lineWidth=w;c.stroke();c.setLineDash([]);
       // labels: spread along the contour, kept apart from each other
       const txt=L0.k==="mslp"?String(Math.round(lev)).slice(-2):String(Math.round(lev));let n=0;
       for(let s=Math.floor(segs.length/7);s<segs.length&&n<4;s+=Math.max(1,Math.floor(segs.length/4))){const p=P(segs[s][0][0],segs[s][0][1]);
         if(p.x<20||p.y<20||p.x>sz.x-20||p.y>sz.y-20||!far(p.x,p.y,130))continue;placed.push([p.x,p.y]);lbl(c,L0.k==="mslp"?String(Math.round(lev)):txt,p.x,p.y,col,HALO);n++}}
     if(L0.hl){for(const e of extrema(F,G,exR(G))){const p=P(e.i,e.j);if(p.x<0||p.y<0||p.x>sz.x||p.y>sz.y)continue;
       const H=e.t==="max";c.font="bold 22px Arial";c.textAlign="center";c.textBaseline="middle";c.lineWidth=3;c.strokeStyle=HALO;c.strokeText(H?"H":"L",p.x,p.y-6);
-      c.fillStyle=H?"#1f4fd6":"#d7191c";c.fillText(H?"H":"L",p.x,p.y-6);c.font="bold 11px Arial";c.strokeText(Math.round(e.v),p.x,p.y+11);c.fillText(Math.round(e.v),p.x,p.y+11)}}}
+      c.fillStyle=H?"#7fb2ff":"#ff5a5a";c.fillText(H?"H":"L",p.x,p.y-6);c.font="bold 11px Arial";c.strokeText(Math.round(e.v),p.x,p.y+11);c.fillText(Math.round(e.v),p.x,p.y+11)}}}
   // jet maxima
   if(fx.jmax){const F=field(fx.shade==="jet300"?"spd300":"spd250",ti);if(F)for(const e of extrema(F,G,exR(G),70,true)){const p=P(e.i,e.j);if(p.x<0||p.y<0||p.x>sz.x||p.y>sz.y)continue;
     const s=`J ${Math.round(e.v)} kt`;c.font="bold 12px Arial";const w=c.measureText(s).width+10;c.fillStyle="rgba(255,255,255,.92)";c.fillRect(p.x-w/2,p.y-9,w,18);c.strokeStyle="#6a3dbd";c.lineWidth=1.5;c.strokeRect(p.x-w/2,p.y-9,w,18);
     c.fillStyle="#6a3dbd";c.textAlign="center";c.textBaseline="middle";c.fillText(s,p.x,p.y)}}
   // barbs
   if(fx.barb){const [vs,vd]=barbVars(fx.barb),A=C.raw[vs],B=C.raw[vd];if(A&&B){const o=ti*G.np,p0=P(0,0),p1=P(0,1),ps=Math.max(1,Math.hypot(p1.x-p0.x,p1.y-p0.y)),step=Math.max(1,Math.ceil(42/ps));
-    for(let i=0;i<G.ny;i+=step)for(let j=0;j<G.nx;j+=step){const k=o+i*G.nx+j,sp=A[k],dr=B[k];if(sp!==sp||dr!==dr)continue;const p=P(i,j);if(p.x<-20||p.y<-20||p.x>sz.x+20||p.y>sz.y+20)continue;fxBarb(c,p.x,p.y,dr,sp,FG)}}}
+    const h0=Math.floor(step/2)||1;for(let i=h0;i<G.ny-1;i+=step)for(let j=h0;j<G.nx-1;j+=step){const k=o+i*G.nx+j,sp=A[k],dr=B[k];if(sp!==sp||dr!==dr)continue;const p=P(i,j);if(p.x<-20||p.y<-20||p.x>sz.x+20||p.y>sz.y+20)continue;fxBarb(c,p.x,p.y,dr,sp,SHADOW,3.2);fxBarb(c,p.x,p.y,dr,sp,FG)}}}
+  c.restore();
   if(!fx.busy){const miss=neededRaw().filter(v=>{const A=C.raw[v];if(!A)return true;const o=ti*G.np;for(let k=0;k<G.np;k++)if(A[o+k]===A[o+k])return false;return true});
     stat(miss.length?`No data from ${FX_MODELS.find(x=>x[0]===fx.model)[1]} for: ${miss.join(", ")}`:"",!!miss.length)}}
 function legend(){const el=$("#fxLeg"),sh=SHADES.find(x=>x.k===fx.shade),bits=[];
@@ -2374,7 +2385,7 @@ $("#fxPrev").onclick=()=>{stopFx();goStep(fx.si-1)};$("#fxNext").onclick=()=>{st
 $("#fxPlay").onclick=()=>{if(fx.timer){stopFx();return}$("#fxPlay").textContent="Stop";fx.timer=setInterval(()=>goStep(fx.si+1),900)};
 $("#fxHour").oninput=e=>{stopFx();goStep(+e.target.value)};
 $("#fxModel").onchange=e=>{fx.model=e.target.value;store.set("fx.model",fx.model);fx.fcache.clear();fx.steps=[];refreshData()};
-$("#fxDom").onchange=e=>{fx.dom=e.target.value;store.set("fx.dom",fx.dom);fx.fcache.clear();fx.steps=[];const D=FX_DOMS[fx.dom];fx.map&&fx.map.setView([D.view[0],D.view[1]],D.view[2]);refreshData()};
+$("#fxDom").onchange=e=>{fx.dom=e.target.value;store.set("fx.dom",fx.dom);fx.fcache.clear();fx.steps=[];fitDom();refreshData()};
 $("#fxRefresh").onclick=()=>{fx.fcache.clear();delete fx.run[fx.model];refreshData(true)};
 // ----- sub-tabs -----
 function pgView(p){store.set("pg.view",p);document.querySelectorAll("#pgSub button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.p===p)));
