@@ -1,0 +1,59 @@
+name: Model grids (Forecast Layers)
+
+# Builds the GFS and ECMWF grids behind Prog Charts > Forecast Layers and publishes them to the `grids` branch,
+# which the page reads from raw.githubusercontent.com. Runs every hour; it only downloads when a newer
+# complete model run exists. The `grids` branch is rewritten as a single commit each time, so it never
+# builds up history. Run it by hand from the Actions tab (Run workflow) to publish right away.
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild even if the latest run is already published"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: model-grids
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install decoders
+        run: pip install --quiet numpy pygrib ecmwf-opendata
+
+      - name: Fetch what is already published
+        run: |
+          mkdir -p out
+          if git fetch --quiet --depth 1 origin grids; then
+            git archive FETCH_HEAD | tar -x -C out
+          fi
+
+      - name: Build any new model runs
+        run: python scripts/build_grids.py --out out ${{ inputs.force && '--force' || '' }}
+
+      - name: Publish to the grids branch
+        if: hashFiles('out/.changed') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -f out/.changed
+          cd out
+          git init --quiet -b grids
+          git add -A
+          git -c user.name="metcon-bot" -c user.email="actions@users.noreply.github.com" commit --quiet -m "Model grids $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --force --quiet "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" grids

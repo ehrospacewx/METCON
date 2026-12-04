@@ -417,7 +417,7 @@ body.wall #fxMap{height:calc(100vh - 230px);height:calc(100dvh - 230px)}
 body.wall .fxside{max-height:calc(100dvh - 180px)}
 .fxcanvas{pointer-events:none}
 #fxMap{background:var(--panel)}
-#fxMap .leaflet-fxlbl-pane img{filter:brightness(2.1) contrast(1.15)}
+.fxleg .src{margin-left:auto;color:var(--dim)}
 .fxtip{position:absolute;z-index:900;pointer-events:none;background:rgba(15,22,26,.92);color:#e8eef1;border:1px solid #3a4a52;border-radius:4px;padding:6px 8px;font-size:12px;line-height:1.5;white-space:nowrap}
 .fxstat{position:absolute;left:10px;bottom:10px;z-index:850;background:rgba(15,22,26,.85);color:#e8eef1;border-radius:4px;padding:4px 9px;font-size:12px;pointer-events:none;max-width:70%}
 .fxstat:empty{display:none}
@@ -682,7 +682,7 @@ tr.manual td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
         <div class="fxleg" id="fxLeg"></div>
       </section>
     </div>
-    <p class="note">Layers are drawn in your browser from model grids on <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (about 0.75° over Florida, 1.5° Southeast, 2.5° CONUS), so fine detail such as vorticity maxima is smoother than on Pivotal's native-resolution maps. Hover the map for values. ◀ ▶ or the arrow keys step forecast hours.</p>
+    <p class="note">GFS (NOAA NOMADS) and ECMWF IFS (ECMWF open data) are cut to a 0.5° grid once per model run by the repo's “Model grids” GitHub Action and loaded one forecast hour at a time, every 3 h to F120. Hover the map for values. ◀ ▶ or the arrow keys step forecast hours.</p>
   </div>
 </div>
 
@@ -2139,15 +2139,19 @@ function amStart(){if(am.started){amMarks();return}am.started=true;amLoadSaved()
 window.__metconXs={load:amStart,draw:amMarks,marks:amMarks};
 }
 /* ---------- Prog Charts › Forecast Layers: toggleable model layers on a map (Pivotal-style readouts) ----------
-   Model grids come from Open-Meteo (one multi-location request per batch of variables), and every layer is drawn
-   in the browser on a canvas over a Leaflet basemap: shaded fields, contours with labels, H/L centers, jet maxima
-   and wind barbs. Only the variables the active layers need are fetched, and each model/area keeps its own cache. */
+   Grids: GFS (NOAA NOMADS) and ECMWF IFS (ECMWF open data) on a 0.5° grid, built once per model run by the
+   "Model grids" GitHub Action (scripts/build_grids.py) and published to this repo's `grids` branch: an index.json
+   per model plus one small file per forecast hour, loaded only when that hour is shown. Every layer is drawn in the
+   browser on a canvas: near-opaque shading, then state/country/coast lines, contours with labels, H/L centers,
+   jet maxima and wind barbs. Outside the chosen area everything is masked. */
 {
-const FX_MODELS=[["gfs_global","GFS","ncep_gfs025"],["ecmwf_ifs025","ECMWF","ecmwf_ifs025"],["icon_global","ICON","dwd_icon"],["gem_global","GEM","cmc_gem_gdps_15km"]];
-const FX_DOMS={fl:{n:"Florida & Bahamas",la:[22,32.5],lo:[-88.5,-73.5],d:.75,view:[27.4,-80.8,6]},
-  se:{n:"Southeast US",la:[18,40.5],lo:[-100,-67],d:1.5,view:[30,-84,5]},
-  conus:{n:"CONUS",la:[20,52.5],lo:[-130,-62.5],d:2.5,view:[37.5,-96,4]}};
-const FX_BASE={dark:["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}","https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}","#f2f2f2"]};
+const FX_RAW="https://raw.githubusercontent.com/ehrospacewx/METCON/grids/";
+const FX_MODELS=[["gfs","GFS"],["ecmwf","ECMWF"]];
+const FX_DOMS={fl:{n:"Florida & Bahamas",la:[22,32.5],lo:[-88.5,-73.5]},
+  se:{n:"Southeast US",la:[18,40.5],lo:[-100,-67]},
+  conus:{n:"CONUS",la:[20,50],lo:[-125,-62]}};
+const FX_TILE="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+const FX_GEO=[["https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json",null],["https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json","840"]];
 // ----- colour maps (discrete steps, like Pivotal's shaded products) -----
 const hsl=(h,s,l)=>`hsl(${h},${s}%,${l}%)`;
 const stepsOf=(a,b,st,colf)=>{const o=[];for(let v=a;v<=b+1e-9;v+=st)o.push([+v.toFixed(3),colf((v-a)/(b-a||1))]);return o};
@@ -2163,16 +2167,17 @@ const CM={
   cape:[[100,"#d4f0ff"],[250,"#9fd7f2"],[500,"#7fd97f"],[1000,"#e9e94d"],[1500,"#f7b52a"],[2000,"#f5862e"],[2500,"#e8452e"],[3000,"#c21b3a"],[4000,"#8f1fa8"],[5000,"#d98af0"]]};
 const cmAt=(cm,v)=>{if(!(v>=cm[0][0]))return null;let c=cm[0][1];for(const [t,col] of cm){if(v>=t)c=col;else break}return c};
 // ----- layer catalog -----
+// a: opacity. Full-coverage fields are near-opaque so they read cleanly on the dark map; thresholded ones a touch lower.
 const SHADES=[
-  {k:"jet250",l:"250 mb jet isotachs",f:"spd250",cm:"jet",a:.88,u:"kt"},
-  {k:"jet300",l:"300 mb jet isotachs",f:"spd300",cm:"jet",a:.88,u:"kt"},
-  {k:"vort500",l:"500 mb absolute vorticity",f:"vort500",cm:"vort",a:.86,u:"×10⁻⁵ s⁻¹"},
-  {k:"rh700",l:"700 mb relative humidity",f:"rh700",cm:"rh",a:.8,u:"%"},
-  {k:"t850",l:"850 mb temperature",f:"t850",cm:"t850",a:.8,u:"°C"},
-  {k:"t2m",l:"2 m temperature",f:"t2m",cm:"t2m",a:.8,u:"°F"},
-  {k:"td2m",l:"2 m dew point",f:"td2m",cm:"td",a:.8,u:"°F"},
-  {k:"pcp3",l:"3-h precipitation",f:"pcp3",cm:"pcp",a:.9,u:"in"},
-  {k:"cape",l:"Surface-based CAPE",f:"cape",cm:"cape",a:.8,u:"J/kg"}];
+  {k:"jet250",l:"250 mb jet isotachs",f:"spd250",cm:"jet",a:.92,u:"kt"},
+  {k:"jet300",l:"300 mb jet isotachs",f:"spd300",cm:"jet",a:.92,u:"kt"},
+  {k:"vort500",l:"500 mb absolute vorticity",f:"vort500",cm:"vort",a:.9,u:"×10⁻⁵ s⁻¹"},
+  {k:"rh700",l:"700 mb relative humidity",f:"rh700",cm:"rh",a:.85,u:"%"},
+  {k:"t850",l:"850 mb temperature",f:"t850",cm:"t850",a:.95,u:"°C"},
+  {k:"t2m",l:"2 m temperature",f:"t2m",cm:"t2m",a:.95,u:"°F"},
+  {k:"td2m",l:"2 m dew point",f:"td2m",cm:"td",a:.95,u:"°F"},
+  {k:"pcp3",l:"3-h precipitation",f:"pcp3",cm:"pcp",a:.92,u:"in"},
+  {k:"cape",l:"Surface-based CAPE",f:"cape",cm:"cape",a:.88,u:"J/kg"}];
 const CONTS=[
   {k:"z250",l:"250 mb heights (dam)",f:"z250",int:12,w:1.6},
   {k:"z300",l:"300 mb heights (dam)",f:"z300",int:12,w:1.6},
@@ -2188,112 +2193,117 @@ const PRESETS={
   mid:{n:"Mid level",d:"500 mb vort · heights · barbs",shade:"vort500",conts:["z500"],barb:"500",jmax:false},
   low:{n:"Low level",d:"850 mb temp · heights · barbs",shade:"t850",conts:["z850"],barb:"850",jmax:false},
   sfc:{n:"Surface",d:"Precip · MSLP · thickness · 10 m",shade:"pcp3",conts:["mslp","thick"],barb:"10m",jmax:false}};
-// raw Open-Meteo variables behind each derived field
 const lv=n=>[`wind_speed_${n}hPa`,`wind_direction_${n}hPa`];
-const NEED={spd250:[`wind_speed_250hPa`],spd300:[`wind_speed_300hPa`],vort500:lv(500),rh700:["relative_humidity_700hPa"],t850:["temperature_850hPa"],
-  t2m:["temperature_2m"],td2m:["dew_point_2m"],pcp3:["precipitation"],cape:["cape"],mslp:["pressure_msl"],thick:["geopotential_height_500hPa","geopotential_height_1000hPa"],
+const NEED={spd250:["wind_speed_250hPa"],spd300:["wind_speed_300hPa"],vort500:lv(500),rh700:["relative_humidity_700hPa"],t850:["temperature_850hPa"],
+  t2m:["temperature_2m"],td2m:["dew_point_2m"],pcp3:["precip_3h"],cape:["cape"],mslp:["pressure_msl"],thick:["geopotential_height_500hPa","geopotential_height_1000hPa"],
   z250:["geopotential_height_250hPa"],z300:["geopotential_height_300hPa"],z500:["geopotential_height_500hPa"],z700:["geopotential_height_700hPa"],z850:["geopotential_height_850hPa"]};
+const NICE={wind_speed_250hPa:"250 mb wind",wind_speed_300hPa:"300 mb wind",wind_speed_500hPa:"500 mb wind",wind_direction_500hPa:"500 mb wind",relative_humidity_700hPa:"700 mb RH",temperature_850hPa:"850 mb temperature",
+  temperature_2m:"2 m temperature",dew_point_2m:"2 m dew point",precip_3h:"precipitation",cape:"CAPE",pressure_msl:"MSLP"};
 const barbVars=b=>b===""?[]:b==="10m"?["wind_speed_10m","wind_direction_10m"]:lv(b);
 
-const fx={model:store.get("fx.model","gfs_global"),dom:store.get("fx.dom","fl"),base:"dark",
-  shade:"",conts:[],barb:"",jmax:false,preset:"",cache:{},run:{},si:0,steps:[],map:null,cv:null,timer:0,busy:0,fcache:new Map()};
+const fx={model:store.get("fx.model","gfs"),dom:store.get("fx.dom","fl"),shade:"",conts:[],barb:"",jmax:false,preset:"",
+  idx:{},step:{},si:0,map:null,cv:null,mk:null,timer:0,busy:0,fcache:new Map(),geo:null};
 {const L0=store.get("fx.layers",null),P=PRESETS.upper;Object.assign(fx,L0&&typeof L0==="object"?{shade:L0.shade||"",conts:Array.isArray(L0.conts)?L0.conts:[],barb:L0.barb||"",jmax:!!L0.jmax,preset:L0.preset||""}:{shade:P.shade,conts:[...P.conts],barb:P.barb,jmax:P.jmax,preset:"upper"})}
-if(!FX_MODELS.some(m=>m[0]===fx.model))fx.model="gfs_global";if(!FX_DOMS[fx.dom])fx.dom="fl";
+if(!FX_MODELS.some(m=>m[0]===fx.model))fx.model="gfs";if(!FX_DOMS[fx.dom])fx.dom="fl";
 $("#fxModel").innerHTML=FX_MODELS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");$("#fxModel").value=fx.model;
 $("#fxDom").innerHTML=Object.entries(FX_DOMS).map(([k,d])=>`<option value="${k}">${d.n}</option>`).join("");$("#fxDom").value=fx.dom;
-const grid=()=>{const D=FX_DOMS[fx.dom],ny=Math.round((D.la[1]-D.la[0])/D.d)+1,nx=Math.round((D.lo[1]-D.lo[0])/D.d)+1;return{...D,ny,nx,np:ny*nx}};
-const ckey=()=>fx.model+"|"+fx.dom;
 const save=()=>store.set("fx.layers",{shade:fx.shade,conts:fx.conts,barb:fx.barb,jmax:fx.jmax,preset:fx.preset});
+const mlabel=()=>FX_MODELS.find(m=>m[0]===fx.model)[1];
 function neededRaw(){const s=new Set();const add=f=>(NEED[f]||[]).forEach(v=>s.add(v));
   const sh=SHADES.find(x=>x.k===fx.shade);if(sh)add(sh.f);for(const k of fx.conts){const c=CONTS.find(x=>x.k===k);if(c)add(c.f)}
   barbVars(fx.barb).forEach(v=>s.add(v));if(fx.jmax)add(fx.shade==="jet300"?"spd300":"spd250");return [...s]}
 // ----- side panel -----
-function side(){const el=$("#fxSide");
-  el.innerHTML=`<div><h4>Standard readouts</h4><div class="fxpre">${Object.entries(PRESETS).map(([k,p])=>`<button type="button" data-pre="${k}" class="${fx.preset===k?"on":""}">${p.n}<small>${p.d}</small></button>`).join("")}<button type="button" class="clr" data-pre="">Clear all layers</button></div></div>
+function side(){$("#fxSide").innerHTML=`<div><h4>Standard readouts</h4><div class="fxpre">${Object.entries(PRESETS).map(([k,p])=>`<button type="button" data-pre="${k}" class="${fx.preset===k?"on":""}">${p.n}<small>${p.d}</small></button>`).join("")}<button type="button" class="clr" data-pre="">Clear all layers</button></div></div>
   <div class="fxgrp"><h4>Shading</h4><label><input type="radio" name="fxSh" value=""${fx.shade?"":" checked"}>None</label>${SHADES.map(x=>`<label><input type="radio" name="fxSh" value="${x.k}"${fx.shade===x.k?" checked":""}>${esc(x.l)}</label>`).join("")}</div>
   <div class="fxgrp"><h4>Contours</h4>${CONTS.map(x=>`<label><input type="checkbox" data-c="${x.k}"${fx.conts.includes(x.k)?" checked":""}>${esc(x.l)}</label>`).join("")}
     <label><input type="checkbox" id="fxJmax"${fx.jmax?" checked":""}>Label jet maxima (≥70 kt)</label></div>
   <div class="fxgrp"><h4>Wind barbs (kt)</h4>${BARBS.map(([k,l])=>`<label><input type="radio" name="fxBb" value="${k}"${fx.barb===k?" checked":""}>${l}</label>`).join("")}</div>`}
 $("#fxSide").addEventListener("click",e=>{const b=e.target.closest("[data-pre]");if(!b)return;const k=b.dataset.pre,P=PRESETS[k];
   if(P)Object.assign(fx,{shade:P.shade,conts:[...P.conts],barb:P.barb,jmax:P.jmax,preset:k});else Object.assign(fx,{shade:"",conts:[],barb:"",jmax:false,preset:""});
-  save();side();refreshData()});
+  save();side();draw()});
 $("#fxSide").addEventListener("change",e=>{const t=e.target;
   if(t.name==="fxSh")fx.shade=t.value;else if(t.name==="fxBb")fx.barb=t.value;else if(t.id==="fxJmax")fx.jmax=t.checked;
   else if(t.dataset.c){fx.conts=t.checked?[...new Set([...fx.conts,t.dataset.c])]:fx.conts.filter(k=>k!==t.dataset.c)}
-  fx.preset="";document.querySelectorAll("#fxSide .fxpre button").forEach(b=>b.classList.remove("on"));save();refreshData()});
-// ----- data -----
+  fx.preset="";document.querySelectorAll("#fxSide .fxpre button").forEach(b=>b.classList.remove("on"));save();draw()});
+// ----- data: index + one file per forecast hour from the grids branch -----
 const stat=(t,err)=>{const s=$("#fxStat");s.textContent=t||"";s.classList.toggle("err",!!err)};
-async function runTime(){const m=FX_MODELS.find(x=>x[0]===fx.model);if(fx.run[fx.model]&&Date.now()-fx.run[fx.model].at<20*60e3)return fx.run[fx.model].t;
-  try{const j=await getJSON(`https://api.open-meteo.com/data/${m[2]}/static/meta.json`,{accept:"application/json"});const t=j.last_run_initialisation_time*1000;
-    if(Number.isFinite(t)&&Date.now()-t<36*3600e3){fx.run[fx.model]={t,at:Date.now()};return t}}catch(e){}
-  return null}
-async function fetchVars(vars){const G=grid(),la=[],lo=[];
-  for(let i=0;i<G.ny;i++)for(let j=0;j<G.nx;j++){la.push((G.la[0]+i*G.d).toFixed(2));lo.push((G.lo[0]+j*G.d).toFixed(2))}
-  const u=`https://api.open-meteo.com/v1/forecast?latitude=${la.join(",")}&longitude=${lo.join(",")}&hourly=${vars.join(",")}&models=${fx.model}&wind_speed_unit=kn&timezone=GMT&forecast_days=7`;
-  const r=await fetch(u,{cache:"no-store"});const j=await r.json().catch(()=>null);
-  if(!r.ok||!j||j.error)throw new Error((j&&j.reason)||`HTTP ${r.status}`);
-  const arr=Array.isArray(j)?j:[j];if(arr.length!==G.np)throw new Error(`expected ${G.np} grid points, got ${arr.length}`);
-  const times=arr[0].hourly.time.map(t=>Date.parse(t+"Z")),nt=times.length,out={times,raw:{}};
-  for(const v of vars){const A=new Float32Array(nt*G.np).fill(NaN);arr.forEach((o,k)=>{const h=o.hourly[v]||[];for(let t=0;t<nt;t++){const x=h[t];if(x!=null)A[t*G.np+k]=x}});out.raw[v]=A}
-  return out}
+const IDX=()=>fx.idx[fx.model]&&fx.idx[fx.model].j;
+const grid=()=>{const j=IDX();return j?{la0:j.lat0,lo0:j.lon0,d:j.d,ny:j.ny,nx:j.nx,np:j.ny*j.nx}:null};
+async function loadIndex(force){const c=fx.idx[fx.model];if(!force&&c&&Date.now()-c.at<10*60e3)return c.j;
+  const r=await fetch(`${FX_RAW}${fx.model}/index.json?t=${Math.floor(Date.now()/60000)}`,{cache:"no-store"});
+  if(r.status===404)throw new Error("not published yet. The “Model grids” GitHub Action builds these; run it once from the repo's Actions tab.");
+  if(!r.ok)throw new Error(`HTTP ${r.status}`);const j=await r.json();
+  if(c&&c.j.run!==j.run){for(const k in fx.step)if(k.startsWith(fx.model+"|"))delete fx.step[k];fx.fcache.clear()}
+  fx.idx[fx.model]={j,at:Date.now()};return j}
+const skey=(m,run,file)=>m+"|"+run+"|"+file;
+function decodeStep(body,np,nx){const out={};for(const [k,[sc,vals]] of Object.entries(body.v||{})){const A=new Float32Array(np);let prev=null;
+    for(let i=0;i<np;i++){if(i%nx===0)prev=null;const x=vals[i];if(x==null){A[i]=NaN;prev=null}else{prev=prev==null?x:prev+x;A[i]=prev/sc}}out[k]=A}return out}
+function loadStep(si){const j=IDX();if(!j||!j.steps[si])return Promise.reject(new Error("no step"));const st=j.steps[si],k=skey(fx.model,j.run,st.file);
+  if(!fx.step[k])fx.step[k]=fetch(FX_RAW+fx.model+"/"+st.file+"?r="+encodeURIComponent(j.run),{cache:"force-cache"}).then(r=>{if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.json()})
+    .then(b=>{const d=decodeStep(b,j.ny*j.nx,j.nx);fx.step[k]=Promise.resolve(d);fx.step[k].v=d;return d}).catch(e=>{delete fx.step[k];throw e});
+  return fx.step[k]}
+const stepData=si=>{const j=IDX();if(!j||!j.steps[si])return null;const p=fx.step[skey(fx.model,j.run,j.steps[si].file)];return p&&p.v||null};
 let seq=0;
-async function refreshData(force){++seq;const key=ckey();
-  if(force)delete fx.cache[key];
-  let C=fx.cache[key];if(C&&Date.now()-C.at>60*60e3){delete fx.cache[key];C=null}
-  const need=neededRaw(),miss=need.filter(v=>!C||!C.raw[v]),label=FX_MODELS.find(m=>m[0]===fx.model)[1];
-  if(miss.length){stat(`Loading ${label}: ${miss.length} field${miss.length>1?"s":""} × ${grid().np} grid points…`);fx.busy++;let reset=false;
-    try{const [d,rt]=await Promise.all([fetchVars(miss),runTime()]);
-      let C2=fx.cache[key];
-      if(C2&&(C2.times.length!==d.times.length||C2.times[0]!==d.times[0])){C2=null;reset=true} // a new run came in: start this cache over
-      if(!C2)C2=fx.cache[key]={times:d.times,raw:{},at:Date.now()};
-      Object.assign(C2.raw,d.raw);C2.run=rt;fx.fcache.clear();if(ckey()===key)stat("")}
-    catch(e){if(ckey()===key)stat(`Couldn't load ${label}: ${e.message}`,true);fx.busy--;draw();return}
-    fx.busy--;
-    if(ckey()!==key)return;
-    if(reset&&neededRaw().some(v=>!fx.cache[key].raw[v]))return refreshData()}
-  else stat("");
-  setSteps();draw()}
-function setSteps(){const C=fx.cache[ckey()];if(!C)return;const now=Date.now(),t0=C.run||Math.floor((now-3*3600e3)/(6*3600e3))*6*3600e3;
-  const prevT=fx.steps.length?C.times[fx.steps[fx.si]]:null;
-  fx.steps=C.times.map((t,i)=>[t,i]).filter(([t])=>t>=t0&&new Date(t).getUTCHours()%3===0).map(([,i])=>i);
-  if(!fx.steps.length)fx.steps=C.times.map((_,i)=>i);
-  let si=prevT!=null?fx.steps.findIndex(i=>C.times[i]===prevT):-1;if(si<0)si=Math.max(0,fx.steps.findIndex(i=>C.times[i]>=now-90*60e3));fx.si=si;
-  const r=$("#fxHour");r.max=fx.steps.length-1;r.value=fx.si;
-  const lab=FX_MODELS.find(m=>m[0]===fx.model)[1];$("#fxRun").textContent=C.run?`${lab} ${pad(new Date(C.run).getUTCHours())}Z ${new Date(C.run).toISOString().slice(5,10).replace("-","/")} run`:`${lab} latest run`}
-// derived fields on the grid at time index ti (NaN = missing)
-function field(name,ti){const ck=name+"|"+ti;if(fx.fcache.has(ck))return fx.fcache.get(ck);const C=fx.cache[ckey()],G=grid(),np=G.np,o=ti*np;
-  const R=v=>{const A=C&&C.raw[v];return A?A.subarray(o,o+np):null};let F=null;
-  const m=name.match(/^(spd|z|t|rh)(\d+)$/);
+async function refreshData(force){const my=++seq,model=fx.model;stat(`Loading ${mlabel()} grids…`);
+  try{const j=await loadIndex(force);if(my!==seq||model!==fx.model)return;
+    const now=Date.now(),prevT=IDX()&&fx._t;let si=prevT?j.steps.findIndex(s=>Date.parse(s.t)===prevT):-1;
+    if(si<0){si=j.steps.findIndex(s=>Date.parse(s.t)>=now-90*60e3);if(si<0)si=0}
+    fx.si=si;const r=$("#fxHour");r.max=j.steps.length-1;r.value=si;
+    const run=new Date(j.run);$("#fxRun").textContent=`${j.label} ${pad(run.getUTCHours())}Z ${j.run.slice(5,10).replace("-","/")} run`;
+    await show(si)}
+  catch(e){if(my===seq){$("#fxRun").textContent="";stat(`${mlabel()} grids: ${e.message}`,true);draw()}}}
+async function show(si){const j=IDX();if(!j)return;fx.si=si;$("#fxHour").value=si;fx._t=Date.parse(j.steps[si].t);
+  if(!stepData(si)){stat(`Loading F${String(j.steps[si].f).padStart(3,"0")}…`);draw();
+    try{await loadStep(si)}catch(e){if(fx.si===si)stat(`Couldn't load F${String(j.steps[si].f).padStart(3,"0")}: ${e.message}`,true);return}
+    if(fx.si!==si)return;stat("")}
+  draw();[si+1,si-1,si+2].forEach(k=>{if(j.steps[k])loadStep(k).catch(()=>{})})}
+// derived fields on the full grid at step si (NaN = missing)
+function field(name,si){const D=stepData(si),G=grid();if(!D||!G)return null;const ck=fx.model+"|"+IDX().run+"|"+si+"|"+name;if(fx.fcache.has(ck))return fx.fcache.get(ck);
+  const R=v=>D[v]||null;let F=null;const m=name.match(/^(spd|z|t|rh)(\d+)$/);
   if(m){const [,q,l]=m,src=q==="spd"?R(`wind_speed_${l}hPa`):q==="z"?R(`geopotential_height_${l}hPa`):q==="t"?R(`temperature_${l}hPa`):R(`relative_humidity_${l}hPa`);if(src)F=q==="z"?src.map(v=>v/10):src}
   else if(name==="mslp")F=R("pressure_msl");
   else if(name==="t2m"){const s=R("temperature_2m");if(s)F=s.map(v=>v*9/5+32)}
   else if(name==="td2m"){const s=R("dew_point_2m");if(s)F=s.map(v=>v*9/5+32)}
   else if(name==="cape")F=R("cape");
+  else if(name==="pcp3"){const s=R("precip_3h");if(s)F=s.map(v=>v/25.4)}
   else if(name==="thick"){const a=R("geopotential_height_500hPa"),b=R("geopotential_height_1000hPa");if(a&&b)F=a.map((v,k)=>(v-b[k])/10)}
-  else if(name==="pcp3"){const A=C&&C.raw.precipitation;if(A){F=new Float32Array(np);for(let k=0;k<np;k++){let s=0,n=0;for(let d=0;d<3;d++){const t=ti-d;if(t<0)continue;const v=A[t*np+k];if(v===v){s+=v;n++}}F[k]=n?s/25.4:NaN}}}
-  else if(name==="vort500"){const S=R("wind_speed_500hPa"),Dd=R("wind_direction_500hPa");if(S&&Dd){F=new Float32Array(np).fill(NaN);const u=new Float32Array(np),v=new Float32Array(np);
+  else if(name==="vort500"){const S=R("wind_speed_500hPa"),Dd=R("wind_direction_500hPa");if(S&&Dd){const np=G.np;F=new Float32Array(np).fill(NaN);const u=new Float32Array(np),v=new Float32Array(np);
     for(let k=0;k<np;k++){const r=Dd[k]*Math.PI/180,sp=S[k]*0.514444;u[k]=-sp*Math.sin(r);v[k]=-sp*Math.cos(r)}
     const Re=6.371e6,dr=G.d*Math.PI/180;
-    for(let i=1;i<G.ny-1;i++){const lat=(G.la[0]+i*G.d)*Math.PI/180,dx=Re*Math.cos(lat)*dr,dy=Re*dr,f=2*7.292e-5*Math.sin(lat);
-      for(let j=1;j<G.nx-1;j++){const k=i*G.nx+j,z=(v[k+1]-v[k-1])/(2*dx)-(u[k+G.nx]-u[k-G.nx])/(2*dy);F[k]=(z+f)*1e5}}}}
-  fx.fcache.set(ck,F);return F}
+    for(let i=1;i<G.ny-1;i++){const lat=(G.la0+i*G.d)*Math.PI/180,dx=Re*Math.cos(lat)*dr,dy=Re*dr,f=2*7.292e-5*Math.sin(lat);
+      for(let j=1;j<G.nx-1;j++){const k=i*G.nx+j;F[k]=((v[k+1]-v[k-1])/(2*dx)-(u[k+G.nx]-u[k-G.nx])/(2*dy)+f)*1e5}}}}
+  fx.fcache.set(ck,F);if(fx.fcache.size>240)fx.fcache.delete(fx.fcache.keys().next().value);return F}
 const bil=(F,G,fi,fj)=>{if(fi<0||fj<0||fi>G.ny-1||fj>G.nx-1)return NaN;const i=Math.min(G.ny-2,Math.floor(fi)),j=Math.min(G.nx-2,Math.floor(fj)),a=fi-i,b=fj-j,k=i*G.nx+j;
   return F[k]*(1-a)*(1-b)+F[k+1]*(1-a)*b+F[k+G.nx]*a*(1-b)+F[k+G.nx+1]*a*b};
-// ----- map + canvas layer -----
-function setBase(){if(!fx.map)return;const [b,r]=FX_BASE[fx.base];if(fx.bl)fx.map.removeLayer(fx.bl);if(fx.rl)fx.map.removeLayer(fx.rl);
-  fx.bl=L.tileLayer(b,{maxZoom:10,maxNativeZoom:16,attribution:"Esri, HERE, Garmin, © OpenStreetMap · Model data: Open-Meteo"}).addTo(fx.map);fx.bl.bringToBack();
-  fx.rl=L.tileLayer(r,{pane:"fxlbl",maxZoom:10,maxNativeZoom:16}).addTo(fx.map)}
+// the part of the grid covering the chosen area (+1 point margin), so contours/extrema/barbs only work on what's shown
+function win(G){const D=FX_DOMS[fx.dom],i0=Math.max(0,Math.floor((D.la[0]-G.la0)/G.d)-1),i1=Math.min(G.ny-1,Math.ceil((D.la[1]-G.la0)/G.d)+1),
+  j0=Math.max(0,Math.floor((D.lo[0]-G.lo0)/G.d)-1),j1=Math.min(G.nx-1,Math.ceil((D.lo[1]-G.lo0)/G.d)+1);
+  return{la0:G.la0+i0*G.d,lo0:G.lo0+j0*G.d,d:G.d,ny:i1-i0+1,nx:j1-j0+1,np:(i1-i0+1)*(j1-j0+1),i0,j0,G}}
+function crop(F,W){if(!F)return null;const o=new Float32Array(W.np);for(let i=0;i<W.ny;i++)o.set(F.subarray((W.i0+i)*W.G.nx+W.j0,(W.i0+i)*W.G.nx+W.j0+W.nx),i*W.nx);return o}
+// ----- state / country / coast lines (TopoJSON arcs, decoded here; drawn above the shading) -----
+async function loadGeo(){if(fx.geo)return;fx.geo=[];
+  for(const [url,skip] of FX_GEO){try{const t=await (await fetch(url)).json();const sk=new Set();
+      if(skip){for(const o of Object.values(t.objects||{}))for(const g of o.geometries||[])if(String(g.id)===skip){const walk=a=>Array.isArray(a)?a.forEach(walk):sk.add(a<0?~a:a);walk(g.arcs)}}
+      const tr=t.transform,sx=tr?tr.scale[0]:1,sy=tr?tr.scale[1]:1,tx=tr?tr.translate[0]:0,ty=tr?tr.translate[1]:0;
+      t.arcs.forEach((arc,ai)=>{if(sk.has(ai))return;let x=0,y=0;const pts=new Float32Array(arc.length*2);let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
+        arc.forEach((p,k)=>{if(tr){x+=p[0];y+=p[1]}else{x=p[0];y=p[1]}const lo=x*sx+tx,la=y*sy+ty;pts[2*k]=lo;pts[2*k+1]=la;if(lo<mnx)mnx=lo;if(lo>mxx)mxx=lo;if(la<mny)mny=la;if(la>mxy)mxy=la});
+        if(mxx<-135||mnx>-50||mxy<5||mny>60)return;fx.geo.push({pts,b:[mnx,mny,mxx,mxy]})})}
+    catch(e){console.warn("Forecast Layers: borders unavailable",url,e)}}
+  draw()}
+// ----- map + canvas layers -----
 const domBounds=()=>{const D=FX_DOMS[fx.dom];return L.latLngBounds([D.la[0],D.lo[0]],[D.la[1],D.lo[1]])};
 function fitDom(){if(!fx.map)return;const B=domBounds();fx.map.setMinZoom(0);fx.map.setMaxBounds(null);fx.map.invalidateSize();
   const z=fx.map.getBoundsZoom(B,false);fx.map.setMinZoom(z);fx.map.fitBounds(B,{animate:false});fx.map.setMaxBounds(B.pad(.02))}
 function initMap(){if(fx.map)return;
   fx.map=L.map("fxMap",{zoomControl:true,minZoom:3,maxZoom:9,zoomSnap:.25,maxBoundsViscosity:1});
-  fx.map.createPane("fx").style.zIndex=420;const lp=fx.map.createPane("fxlbl");lp.style.zIndex=450;lp.style.pointerEvents="none";
-  const mp=fx.map.createPane("fxmask");mp.style.zIndex=460;mp.style.pointerEvents="none";
-  fx.cv=L.DomUtil.create("canvas","fxcanvas",fx.map.getPane("fx"));fx.mk=L.DomUtil.create("canvas","fxcanvas",mp);setBase();fitDom();
-  L.circleMarker([28.4884,-80.5778],{radius:4,color:"#e9a23b",weight:2,fillOpacity:1,pane:"fxlbl"}).addTo(fx.map);
-  fx.map.on("moveend zoomend resize",()=>{fx.cv.style.visibility="";fx.mk.style.visibility="";draw()});fx.map.on("zoomstart",()=>{fx.cv.style.visibility="hidden";fx.mk.style.visibility="hidden"});
-  fx.map.on("mousemove",tip);fx.map.on("mouseout",()=>{$("#fxTip").hidden=true})}
+  fx.map.createPane("fx").style.zIndex=420;const mp=fx.map.createPane("fxmask");mp.style.zIndex=460;mp.style.pointerEvents="none";
+  fx.cv=L.DomUtil.create("canvas","fxcanvas",fx.map.getPane("fx"));fx.mk=L.DomUtil.create("canvas","fxcanvas",mp);
+  L.tileLayer(FX_TILE,{maxZoom:10,maxNativeZoom:16,attribution:"Esri, HERE, Garmin · borders: Natural Earth / US Census · model data: NOAA NCEP, ECMWF"}).addTo(fx.map);
+  L.circleMarker([28.4884,-80.5778],{radius:4,color:"#e9a23b",weight:2,fillOpacity:1,pane:"fxmask"}).addTo(fx.map).bindTooltip("Cape Canaveral");
+  fitDom();
+  fx.map.on("moveend zoomend resize",()=>{fx.cv.style.visibility="";fx.mk.style.visibility="";draw()});
+  fx.map.on("zoomstart",()=>{fx.cv.style.visibility="hidden";fx.mk.style.visibility="hidden"});
+  fx.map.on("mousemove",tip);fx.map.on("mouseout",()=>{$("#fxTip").hidden=true});loadGeo()}
 function contourSegs(F,G,lev,R){ // marching squares on an R× bilinearly refined grid; returns segments in fractional grid coords
   const ny=(G.ny-1)*R+1,nx=(G.nx-1)*R+1,H=new Float32Array(ny*nx);
   for(let i=0;i<ny;i++)for(let j=0;j<nx;j++)H[i*nx+j]=bil(F,G,i/R,j/R);
@@ -2303,101 +2313,102 @@ function contourSegs(F,G,lev,R){ // marching squares on an R× bilinearly refine
     for(let e=0;e<4;e++){const a=v[e],b=v[(e+1)%4];if((a<lev)!==(b<lev)){const f=(lev-a)/(b-a),p=P[e],q=P[(e+1)%4];pts.push([(p[0]+(q[0]-p[0])*f)/R,(p[1]+(q[1]-p[1])*f)/R])}}
     if(pts.length>=2)segs.push([pts[0],pts[1]]);if(pts.length===4)segs.push([pts[2],pts[3]])}
   return segs}
-const exR=G=>Math.max(2,Math.min(6,Math.round(4.5/G.d))); // ~4.5° search radius for H/L and jet maxima
+const exR=W=>Math.max(3,Math.min(9,Math.round(((W.nx*W.d)/8)/W.d))); // search radius scales with the area shown
 function extrema(F,G,rad,minV,maxOnly){const out=[];for(let i=rad;i<G.ny-rad;i++)for(let j=rad;j<G.nx-rad;j++){const v=F[i*G.nx+j];if(v!==v)continue;let isMax=true,isMin=true;
   for(let a=-rad;a<=rad&&(isMax||isMin);a++)for(let b=-rad;b<=rad;b++){if(!a&&!b)continue;const w=F[(i+a)*G.nx+j+b];if(w!==w)continue;if(w>=v)isMax=false;if(w<=v)isMin=false}
   if(isMax&&(minV==null||v>=minV))out.push({i,j,v,t:"max"});if(isMin&&!maxOnly)out.push({i,j,v,t:"min"})}return out}
 function fxBarb(c,x,y,dir,kt,col,lw){const r=dir*Math.PI/180,L=22,ux=Math.sin(r),uy=-Math.cos(r);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=lw||1.4;
   if(kt<2.5){c.beginPath();c.arc(x,y,3,0,Math.PI*2);c.stroke();return}
   const ex=x+ux*L,ey=y+uy*L;c.beginPath();c.moveTo(x,y);c.lineTo(ex,ey);c.stroke();let k=Math.round(kt/5)*5,pos=0;const px=-uy,py=ux,at=d=>[ex-ux*d,ey-uy*d];
-  while(k>=50){const [ax,ay]=at(pos),[bx,by]=at(pos+6);c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+px*10,ay+py*10);c.lineTo(bx,by);c.closePath();c.fill();pos+=8;k-=50}
+  while(k>=50){const [ax,ay]=at(pos),[bx,by]=at(pos+6);c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+px*10,ay+py*10);c.lineTo(bx,by);c.closePath();c.fill();if(lw){c.stroke()}pos+=8;k-=50}
   while(k>=10){const [ax,ay]=at(pos);c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+px*10+ux*3,ay+py*10+uy*3);c.stroke();pos+=4;k-=10}
   if(k>=5){if(pos===0)pos=4;const [ax,ay]=at(pos);c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+px*5+ux*1.5,ay+py*5+uy*1.5);c.stroke()}}
-const lbl=(c,txt,x,y,col,bg,font)=>{c.font=font||"bold 11px Arial";const w=c.measureText(txt).width+6;c.fillStyle=bg;c.fillRect(x-w/2,y-7,w,14);c.fillStyle=col;c.textAlign="center";c.textBaseline="middle";c.fillText(txt,x,y)};
+const lbl=(c,txt,x,y,col,bg)=>{c.font="bold 11px Arial";const w=c.measureText(txt).width+6;c.fillStyle=bg;c.fillRect(x-w/2,y-7,w,14);c.fillStyle=col;c.textAlign="center";c.textBaseline="middle";c.fillText(txt,x,y)};
+const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 function draw(){if(!fx.map||!fx.cv)return;const m=fx.map,sz=m.getSize(),dpr=window.devicePixelRatio||1,cv=fx.cv;
-  L.DomUtil.setPosition(cv,m.containerPointToLayerPoint([0,0]));cv.style.width=sz.x+"px";cv.style.height=sz.y+"px";
-  if(cv.width!==Math.round(sz.x*dpr)||cv.height!==Math.round(sz.y*dpr)){cv.width=Math.round(sz.x*dpr);cv.height=Math.round(sz.y*dpr)}
+  for(const k of [cv,fx.mk]){L.DomUtil.setPosition(k,m.containerPointToLayerPoint([0,0]));k.style.width=sz.x+"px";k.style.height=sz.y+"px";
+    if(k.width!==Math.round(sz.x*dpr)||k.height!==Math.round(sz.y*dpr)){k.width=Math.round(sz.x*dpr);k.height=Math.round(sz.y*dpr)}}
   const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,sz.x,sz.y);
-  // crop: everything outside the model domain is covered (basemap and place labels included), with a thin frame on the edge
+  // crop: everything outside the chosen area is covered, with a thin frame on the edge
   const B=domBounds(),ca=m.latLngToContainerPoint(B.getNorthWest()),cb=m.latLngToContainerPoint(B.getSouthEast());
-  {const mk=fx.mk;L.DomUtil.setPosition(mk,m.containerPointToLayerPoint([0,0]));mk.style.width=sz.x+"px";mk.style.height=sz.y+"px";
-    if(mk.width!==cv.width||mk.height!==cv.height){mk.width=cv.width;mk.height=cv.height}
-    const g=mk.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,sz.x,sz.y);g.fillStyle=css("--panel")||"#121a1e";
+  {const g=fx.mk.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,sz.x,sz.y);g.fillStyle=css("--panel")||"#121a1e";
     g.beginPath();g.rect(0,0,sz.x,sz.y);g.rect(ca.x,ca.y,cb.x-ca.x,cb.y-ca.y);g.fill("evenodd");g.strokeStyle="rgba(255,255,255,.35)";g.lineWidth=1;g.strokeRect(ca.x+.5,ca.y+.5,cb.x-ca.x-1,cb.y-ca.y-1)}
-  const C=fx.cache[ckey()];legend();if(!C||!fx.steps.length){$("#fxValid").textContent="—";return}
+  legend();
   c.save();c.beginPath();c.rect(ca.x,ca.y,cb.x-ca.x,cb.y-ca.y);c.clip();
-  const G=grid(),ti=fx.steps[fx.si],FG=FX_BASE[fx.base][2],HALO="rgba(10,14,18,.82)",SHADOW="rgba(0,0,0,.6)";
-  const P=(fi,fj)=>m.latLngToContainerPoint([G.la[0]+fi*G.d,G.lo[0]+fj*G.d]);
-  // valid time label
-  const t=C.times[ti],d=new Date(t),fh=C.run?Math.round((t-C.run)/3600e3):null;
-  $("#fxValid").textContent=`${fh!=null?"F"+String(fh).padStart(3,"0")+" · ":""}${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getUTCDay()]} ${pad(d.getUTCDate())}/${pad(d.getUTCHours())}Z · ${fmtET(d)}`;
-  // shading
-  const sh=SHADES.find(x=>x.k===fx.shade);
-  if(sh){const F=field(sh.f,ti);if(F){const cm=CM[sh.cm],st=3,W=Math.ceil(sz.x/st),H=Math.ceil(sz.y/st),oc=document.createElement("canvas");oc.width=W;oc.height=H;
-      const oct=oc.getContext("2d"),img=oct.createImageData(W,H),px=img.data,cache=new Map();
-      const rgb=col=>{if(cache.has(col))return cache.get(col);oct.fillStyle=col;const h=oct.fillStyle;let r;if(h[0]==="#")r=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];else{const n=h.match(/\d+/g).map(Number);r=n.slice(0,3)}cache.set(col,r);return r};
-      for(let y=0;y<H;y++)for(let x=0;x<W;x++){const ll=m.containerPointToLatLng([x*st+st/2,y*st+st/2]),v=bil(F,G,(ll.lat-G.la[0])/G.d,(ll.lng-G.lo[0])/G.d);if(v!==v)continue;const col=cmAt(cm,v);if(!col)continue;
+  const j=IDX(),G=grid(),si=fx.si,D=stepData(si);
+  const FG="#f4f6f8",HALO="rgba(10,14,18,.85)",SHADOW="rgba(0,0,0,.65)";
+  if(j&&j.steps[si]){const st=j.steps[si],d=new Date(st.t);$("#fxValid").textContent=`F${String(st.f).padStart(3,"0")} · ${DOW[d.getUTCDay()]} ${pad(d.getUTCDate())}/${pad(d.getUTCHours())}Z · ${fmtET(d)}`}else $("#fxValid").textContent="—";
+  const P=(W,fi,fj)=>m.latLngToContainerPoint([W.la0+fi*W.d,W.lo0+fj*W.d]);
+  // shading (near-opaque)
+  const sh=D&&SHADES.find(x=>x.k===fx.shade);
+  if(sh){const F=field(sh.f,si);if(F){const cm=CM[sh.cm],st=3,x0=Math.max(0,Math.floor(ca.x)),y0=Math.max(0,Math.floor(ca.y)),x1=Math.min(sz.x,Math.ceil(cb.x)),y1=Math.min(sz.y,Math.ceil(cb.y)),
+      W=Math.ceil((x1-x0)/st),H=Math.ceil((y1-y0)/st),oc=document.createElement("canvas");oc.width=Math.max(1,W);oc.height=Math.max(1,H);
+      const oct=oc.getContext("2d"),img=oct.createImageData(oc.width,oc.height),px=img.data,cache=new Map();
+      const rgb=col=>{if(cache.has(col))return cache.get(col);oct.fillStyle=col;const h=oct.fillStyle;let r;if(h[0]==="#")r=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];else r=h.match(/\d+/g).map(Number).slice(0,3);cache.set(col,r);return r};
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){const ll=m.containerPointToLatLng([x0+x*st+st/2,y0+y*st+st/2]),v=bil(F,G,(ll.lat-G.la0)/G.d,(ll.lng-G.lo0)/G.d);if(v!==v)continue;const col=cmAt(cm,v);if(!col)continue;
         const [r,g,b]=rgb(col),o=(y*W+x)*4;px[o]=r;px[o+1]=g;px[o+2]=b;px[o+3]=Math.round(sh.a*255)}
-      oct.putImageData(img,0,0);c.imageSmoothingEnabled=true;c.drawImage(oc,0,0,W*st,H*st)}}
-  // contours
-  const placed=[];const far=(x,y,dmin)=>placed.every(([a,b])=>Math.hypot(a-x,b-y)>dmin);
-  for(const k of fx.conts){const L0=CONTS.find(x=>x.k===k);if(!L0)continue;const F=field(L0.f,ti);if(!F)continue;
-    let lo=Infinity,hi=-Infinity;for(const v of F)if(v===v){if(v<lo)lo=v;if(v>hi)hi=v}if(!isFinite(lo))continue;
-    for(let lev=Math.ceil(lo/L0.int)*L0.int;lev<=hi;lev+=L0.int){const segs=contourSegs(F,G,lev,G.np<400?3:2);if(!segs.length)continue;
-      let col=FG,w=L0.w,dash=[];
-      if(L0.thick){col=lev<=540?"#7fb2ff":"#ff7a7a";dash=lev===540?[]:[7,5];w=lev===540?2.2:1.3}
-      if(L0.iso){col=lev===0?"#8fc0ff":lev<0?"#7fb2ff":"#ff7a7a";dash=lev===0?[]:[5,4];w=lev===0?2:1.2}
-      c.beginPath();for(const [a,b] of segs){const p=P(a[0],a[1]),q=P(b[0],b[1]);c.moveTo(p.x,p.y);c.lineTo(q.x,q.y)}
-      c.setLineDash(dash);c.strokeStyle=SHADOW;c.lineWidth=w+2;c.stroke();c.strokeStyle=col;c.lineWidth=w;c.stroke();c.setLineDash([]);
-      // labels: spread along the contour, kept apart from each other
-      const txt=L0.k==="mslp"?String(Math.round(lev)).slice(-2):String(Math.round(lev));let n=0;
-      for(let s=Math.floor(segs.length/7);s<segs.length&&n<4;s+=Math.max(1,Math.floor(segs.length/4))){const p=P(segs[s][0][0],segs[s][0][1]);
-        if(p.x<20||p.y<20||p.x>sz.x-20||p.y>sz.y-20||!far(p.x,p.y,130))continue;placed.push([p.x,p.y]);lbl(c,L0.k==="mslp"?String(Math.round(lev)):txt,p.x,p.y,col,HALO);n++}}
-    if(L0.hl){for(const e of extrema(F,G,exR(G))){const p=P(e.i,e.j);if(p.x<0||p.y<0||p.x>sz.x||p.y>sz.y)continue;
-      const H=e.t==="max";c.font="bold 22px Arial";c.textAlign="center";c.textBaseline="middle";c.lineWidth=3;c.strokeStyle=HALO;c.strokeText(H?"H":"L",p.x,p.y-6);
-      c.fillStyle=H?"#7fb2ff":"#ff5a5a";c.fillText(H?"H":"L",p.x,p.y-6);c.font="bold 11px Arial";c.strokeText(Math.round(e.v),p.x,p.y+11);c.fillText(Math.round(e.v),p.x,p.y+11)}}}
-  // jet maxima
-  if(fx.jmax){const F=field(fx.shade==="jet300"?"spd300":"spd250",ti);if(F)for(const e of extrema(F,G,exR(G),70,true)){const p=P(e.i,e.j);if(p.x<0||p.y<0||p.x>sz.x||p.y>sz.y)continue;
-    const s=`J ${Math.round(e.v)} kt`;c.font="bold 12px Arial";const w=c.measureText(s).width+10;c.fillStyle="rgba(255,255,255,.92)";c.fillRect(p.x-w/2,p.y-9,w,18);c.strokeStyle="#6a3dbd";c.lineWidth=1.5;c.strokeRect(p.x-w/2,p.y-9,w,18);
-    c.fillStyle="#6a3dbd";c.textAlign="center";c.textBaseline="middle";c.fillText(s,p.x,p.y)}}
-  // barbs
-  if(fx.barb){const [vs,vd]=barbVars(fx.barb),A=C.raw[vs],B=C.raw[vd];if(A&&B){const o=ti*G.np,p0=P(0,0),p1=P(0,1),ps=Math.max(1,Math.hypot(p1.x-p0.x,p1.y-p0.y)),step=Math.max(1,Math.ceil(42/ps));
-    const h0=Math.floor(step/2)||1;for(let i=h0;i<G.ny-1;i+=step)for(let j=h0;j<G.nx-1;j+=step){const k=o+i*G.nx+j,sp=A[k],dr=B[k];if(sp!==sp||dr!==dr)continue;const p=P(i,j);if(p.x<-20||p.y<-20||p.x>sz.x+20||p.y>sz.y+20)continue;fxBarb(c,p.x,p.y,dr,sp,SHADOW,3.2);fxBarb(c,p.x,p.y,dr,sp,FG)}}}
-  c.restore();
-  if(!fx.busy){const miss=neededRaw().filter(v=>{const A=C.raw[v];if(!A)return true;const o=ti*G.np;for(let k=0;k<G.np;k++)if(A[o+k]===A[o+k])return false;return true});
-    stat(miss.length?`No data from ${FX_MODELS.find(x=>x[0]===fx.model)[1]} for: ${miss.join(", ")}`:"",!!miss.length)}}
+      oct.putImageData(img,0,0);c.imageSmoothingEnabled=true;c.drawImage(oc,x0,y0,W*st,H*st)}}
+  // borders and coastlines over the shading
+  if(fx.geo&&fx.geo.length){const vb=m.getBounds(),w0=vb.getWest(),e0=vb.getEast(),s0=vb.getSouth(),n0=vb.getNorth();c.beginPath();
+    for(const g of fx.geo){const b=g.b;if(b[2]<w0||b[0]>e0||b[3]<s0||b[1]>n0)continue;const p=g.pts;for(let k=0;k<p.length;k+=2){const q=m.latLngToContainerPoint([p[k+1],p[k]]);k?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y)}}
+    c.strokeStyle="rgba(0,0,0,.55)";c.lineWidth=2.2;c.stroke();c.strokeStyle="rgba(235,240,245,.78)";c.lineWidth=.9;c.stroke()}
+  if(D&&G){const Wn=win(G),R=Wn.np<1500?3:Wn.np<4000?2:1,placed=[],far=(x,y,dm)=>placed.every(([a,b])=>Math.hypot(a-x,b-y)>dm);
+    // contours
+    for(const k of fx.conts){const L0=CONTS.find(x=>x.k===k);if(!L0)continue;const F=crop(field(L0.f,si),Wn);if(!F)continue;
+      let lo=Infinity,hi=-Infinity;for(const v of F)if(v===v){if(v<lo)lo=v;if(v>hi)hi=v}if(!isFinite(lo))continue;
+      for(let lev=Math.ceil(lo/L0.int)*L0.int;lev<=hi;lev+=L0.int){const segs=contourSegs(F,Wn,lev,R);if(!segs.length)continue;
+        let col=FG,w=L0.w,dash=[];
+        if(L0.thick){col=lev<=540?"#8cbcff":"#ff8080";dash=lev===540?[]:[7,5];w=lev===540?2.4:1.4}
+        if(L0.iso){col=lev===0?"#9cc8ff":lev<0?"#8cbcff":"#ff8080";dash=lev===0?[]:[5,4];w=lev===0?2.2:1.3}
+        c.beginPath();for(const [a,b] of segs){const p=P(Wn,a[0],a[1]),q=P(Wn,b[0],b[1]);c.moveTo(p.x,p.y);c.lineTo(q.x,q.y)}
+        c.setLineDash(dash);c.strokeStyle=SHADOW;c.lineWidth=w+2.2;c.stroke();c.strokeStyle=col;c.lineWidth=w;c.stroke();c.setLineDash([]);
+        let n=0;for(let s=Math.floor(segs.length/7);s<segs.length&&n<4;s+=Math.max(1,Math.floor(segs.length/4))){const p=P(Wn,segs[s][0][0],segs[s][0][1]);
+          if(p.x<ca.x+18||p.y<ca.y+14||p.x>cb.x-18||p.y>cb.y-14||!far(p.x,p.y,130))continue;placed.push([p.x,p.y]);lbl(c,String(Math.round(lev)),p.x,p.y,col,HALO);n++}}
+      if(L0.hl){for(const e of extrema(F,Wn,exR(Wn))){const p=P(Wn,e.i,e.j);if(p.x<ca.x||p.y<ca.y||p.x>cb.x||p.y>cb.y)continue;
+        const H=e.t==="max";c.font="bold 22px Arial";c.textAlign="center";c.textBaseline="middle";c.lineWidth=3.5;c.strokeStyle=HALO;c.strokeText(H?"H":"L",p.x,p.y-6);
+        c.fillStyle=H?"#8cbcff":"#ff6464";c.fillText(H?"H":"L",p.x,p.y-6);c.font="bold 11px Arial";c.strokeText(Math.round(e.v),p.x,p.y+11);c.fillText(Math.round(e.v),p.x,p.y+11)}}}
+    // jet maxima
+    if(fx.jmax){const F=crop(field(fx.shade==="jet300"?"spd300":"spd250",si),Wn);if(F)for(const e of extrema(F,Wn,exR(Wn),70,true)){const p=P(Wn,e.i,e.j);if(p.x<ca.x||p.y<ca.y||p.x>cb.x||p.y>cb.y)continue;
+      const s=`J ${Math.round(e.v)} kt`;c.font="bold 12px Arial";const w=c.measureText(s).width+10;c.fillStyle="rgba(10,14,18,.9)";c.fillRect(p.x-w/2,p.y-9,w,18);c.strokeStyle="#c9a6ff";c.lineWidth=1.5;c.strokeRect(p.x-w/2,p.y-9,w,18);
+      c.fillStyle="#e2cfff";c.textAlign="center";c.textBaseline="middle";c.fillText(s,p.x,p.y)}}
+    // barbs, thinned to ~42 px and kept inside the area
+    if(fx.barb){const [vs,vd]=barbVars(fx.barb),A=crop(D[vs],Wn),Bd=crop(D[vd],Wn);if(A&&Bd){const p0=P(Wn,0,0),p1=P(Wn,0,1),ps=Math.max(1,Math.hypot(p1.x-p0.x,p1.y-p0.y)),step=Math.max(1,Math.ceil(42/ps)),h0=Math.floor(step/2);
+      for(let i=h0;i<Wn.ny;i+=step)for(let jj=h0;jj<Wn.nx;jj+=step){const k=i*Wn.nx+jj,sp=A[k],dr=Bd[k];if(sp!==sp||dr!==dr)continue;const p=P(Wn,i,jj);if(p.x<ca.x+12||p.y<ca.y+12||p.x>cb.x-12||p.y>cb.y-12)continue;fxBarb(c,p.x,p.y,dr,sp,SHADOW,3.4);fxBarb(c,p.x,p.y,dr,sp,FG)}}}
+    const miss=neededRaw().filter(v=>!D[v]);if(!fx.busy)stat(miss.length?`${mlabel()} doesn't provide: ${[...new Set(miss.map(v=>NICE[v]||v))].join(", ")}`:"",!!miss.length)}
+  c.restore()}
 function legend(){const el=$("#fxLeg"),sh=SHADES.find(x=>x.k===fx.shade),bits=[];
   if(sh){const cm=CM[sh.cm],every=Math.max(1,Math.ceil(cm.length/9));bits.push(`<div class="lgr"><b>${esc(sh.l)} (${sh.u})</b><div class="bar">${cm.map(([v,col],i)=>`<i style="background:${col}">${i%every?"":`<span>${v}</span>`}</i>`).join("")}</div></div>`)}
   const cl=fx.conts.map(k=>CONTS.find(x=>x.k===k)?.l).filter(Boolean);if(cl.length)bits.push(`<span><b>Contours:</b> ${cl.map(esc).join(" · ")}${fx.conts.includes("thick")?" (540 dam bold blue)":""}</span>`);
   if(fx.barb)bits.push(`<span><b>Barbs:</b> ${fx.barb==="10m"?"10 m":fx.barb+" mb"} wind, kt</span>`);if(fx.jmax)bits.push(`<span><b>J</b> = jet maximum</span>`);
+  const j=IDX();if(j)bits.push(`<span class="src">${esc(j.source||"")} · 0.5° grid</span>`);
   el.innerHTML=bits.join("")||`<span>No layers on. Pick a standard readout or toggle layers on the left.</span>`}
-function tip(e){const C=fx.cache[ckey()],T=$("#fxTip");if(!C||!fx.steps.length){T.hidden=true;return}const G=grid(),ti=fx.steps[fx.si],fi=(e.latlng.lat-G.la[0])/G.d,fj=(e.latlng.lng-G.lo[0])/G.d;
-  if(fi<0||fj<0||fi>G.ny-1||fj>G.nx-1){T.hidden=true;return}const rows=[`${e.latlng.lat.toFixed(2)}°N ${Math.abs(e.latlng.lng).toFixed(2)}°W`];
-  const fmt=(f,dig)=>{const F=field(f,ti);if(!F)return null;const v=bil(F,G,fi,fj);return v===v?v.toFixed(dig):null};
+function tip(e){const G=grid(),D=stepData(fx.si),T=$("#fxTip");if(!G||!D){T.hidden=true;return}const si=fx.si,fi=(e.latlng.lat-G.la0)/G.d,fj=(e.latlng.lng-G.lo0)/G.d;
+  if(!domBounds().contains(e.latlng)||fi<0||fj<0||fi>G.ny-1||fj>G.nx-1){T.hidden=true;return}const rows=[`${e.latlng.lat.toFixed(2)}°N ${Math.abs(e.latlng.lng).toFixed(2)}°W`];
+  const fmt=(f,dig)=>{const F=field(f,si);if(!F)return null;const v=bil(F,G,fi,fj);return v===v?v.toFixed(dig):null};
   const sh=SHADES.find(x=>x.k===fx.shade);if(sh){const v=fmt(sh.f,sh.f==="pcp3"?2:0);if(v!=null)rows.push(`${sh.l}: ${v} ${sh.u}`)}
   for(const k of fx.conts){const L0=CONTS.find(x=>x.k===k);const v=fmt(L0.f,0);if(v!=null)rows.push(`${L0.l.replace(/ \(.*$/,"").replace(" + H/L","")}: ${v}${L0.f==="mslp"?" mb":L0.f==="t850"?" °C":" dam"}`)}
-  if(fx.barb){const [vs,vd]=barbVars(fx.barb),A=C.raw[vs],B=C.raw[vd];if(A&&B){const i=Math.round(fi),j=Math.round(fj),k=ti*G.np+i*G.nx+j;if(A[k]===A[k])rows.push(`${fx.barb==="10m"?"10 m":fx.barb+" mb"} wind: ${String(Math.round(B[k]/10)*10%360).padStart(3,"0")}° ${Math.round(A[k])} kt`)}}
+  if(fx.barb){const [vs,vd]=barbVars(fx.barb),A=D[vs],B=D[vd];if(A&&B){const k=Math.round(fi)*G.nx+Math.round(fj);if(A[k]===A[k])rows.push(`${fx.barb==="10m"?"10 m":fx.barb+" mb"} wind: ${String(Math.round(B[k]/10)*10%360||360).padStart(3,"0")}° ${Math.round(A[k])} kt`)}}
   T.innerHTML=rows.map(esc).join("<br>");T.hidden=false;const bw=$("#fxMap").clientWidth;T.style.left=Math.min(e.containerPoint.x+16,bw-260)+"px";T.style.top=Math.max(6,e.containerPoint.y-20)+"px"}
 // ----- controls -----
-function goStep(i){if(!fx.steps.length)return;fx.si=(i+fx.steps.length)%fx.steps.length;$("#fxHour").value=fx.si;draw()}
+function goStep(i){const j=IDX();if(!j)return;const n=j.steps.length;show((i+n)%n)}
 function stopFx(){clearInterval(fx.timer);fx.timer=0;$("#fxPlay").textContent="Loop"}
 $("#fxPrev").onclick=()=>{stopFx();goStep(fx.si-1)};$("#fxNext").onclick=()=>{stopFx();goStep(fx.si+1)};
-$("#fxPlay").onclick=()=>{if(fx.timer){stopFx();return}$("#fxPlay").textContent="Stop";fx.timer=setInterval(()=>goStep(fx.si+1),900)};
+$("#fxPlay").onclick=()=>{if(fx.timer){stopFx();return}$("#fxPlay").textContent="Stop";
+  fx.timer=setInterval(()=>{const j=IDX();if(!j)return;const n=(fx.si+1)%j.steps.length;if(stepData(n))goStep(n);else loadStep(n).catch(()=>{})},900)};
 $("#fxHour").oninput=e=>{stopFx();goStep(+e.target.value)};
-$("#fxModel").onchange=e=>{fx.model=e.target.value;store.set("fx.model",fx.model);fx.fcache.clear();fx.steps=[];refreshData()};
-$("#fxDom").onchange=e=>{fx.dom=e.target.value;store.set("fx.dom",fx.dom);fx.fcache.clear();fx.steps=[];fitDom();refreshData()};
-$("#fxRefresh").onclick=()=>{fx.fcache.clear();delete fx.run[fx.model];refreshData(true)};
+$("#fxModel").onchange=e=>{fx.model=e.target.value;store.set("fx.model",fx.model);fx.fcache.clear();refreshData()};
+$("#fxDom").onchange=e=>{fx.dom=e.target.value;store.set("fx.dom",fx.dom);fitDom();draw()};
+$("#fxRefresh").onclick=()=>{fx.fcache.clear();refreshData(true)};
 // ----- sub-tabs -----
 function pgView(p){store.set("pg.view",p);document.querySelectorAll("#pgSub button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.p===p)));
   $("#pgWpc").hidden=p!=="wpc";$("#pgFx").hidden=p!=="fx";$("#pgMeta").hidden=p!=="wpc";
-  if(p==="fx"){if(typeof stopLoop==="function")stopLoop();side();initMap();setTimeout(()=>{fx.map.invalidateSize();draw()},30);refreshData()}else stopFx()}
+  if(p==="fx"){if(typeof stopLoop==="function")stopLoop();side();initMap();setTimeout(()=>{fitDom();draw()},30);if(!IDX())refreshData();else draw()}else stopFx()}
 $("#pgSub").addEventListener("click",e=>{const b=e.target.closest("button");if(b)pgView(b.dataset.p)});
 window.__metconFx={step:d=>{stopFx();goStep(fx.si+d)},redraw:()=>{if(fx.map&&!$("#pgFx").hidden){fx.map.invalidateSize();draw()}}};
 if(window.ResizeObserver)new ResizeObserver(()=>window.__metconFx.redraw()).observe($("#fxMap"));
-if(store.get("pg.view","wpc")==="fx")setTimeout(()=>{if(!$("#v-guidance").hidden)pgView("fx");else{document.querySelectorAll("#pgSub button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.p==="fx")));$("#pgWpc").hidden=true;$("#pgFx").hidden=false;$("#pgMeta").hidden=true}},0);
+if(store.get("pg.view","wpc")==="fx"){document.querySelectorAll("#pgSub button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.p==="fx")));$("#pgWpc").hidden=true;$("#pgFx").hidden=false;$("#pgMeta").hidden=true}
 // opening the Prog Charts tab while Forecast Layers is the chosen view: build the map once the tab is visible
-const _fxObs=new MutationObserver(()=>{if(!$("#v-guidance").hidden&&!$("#pgFx").hidden){if(!fx.map)pgView("fx");else window.__metconFx.redraw()}});
-_fxObs.observe($("#v-guidance"),{attributes:true,attributeFilter:["hidden"]});
+new MutationObserver(()=>{if(!$("#v-guidance").hidden&&!$("#pgFx").hidden){if(!fx.map)pgView("fx");else{fitDom();window.__metconFx.redraw()}}}).observe($("#v-guidance"),{attributes:true,attributeFilter:["hidden"]});
 }
 
 /* ---------- 7 meteogram (NWS grid) ---------- */
