@@ -6,7 +6,7 @@
 <title>Metcon Briefing</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
 /* Layout: ops console matching the 45 WS dashboard. Sticky header + tab rail, one panel per Metcon briefing item, in briefing order. */
 :root{
@@ -358,6 +358,65 @@ body.wall .wntab{font-size:20px}body.wall .wntab td b{font-size:20px}
 .tabpick label.off{color:var(--dim)}.tabpick .tpbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tabpick .note{margin:0 auto 0 0}
 .tabpick .khclose{margin-top:0}
 @media (max-width:560px){.tabpick .tplist{grid-template-columns:1fr}}
+/* Launch list: card readout (date block · mission · ET/UTC time), Eastern Range only */
+.lwrap{max-width:1240px;display:flex;flex-direction:column;gap:12px}
+.ltool{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.seg button{border:0;background:none;border-radius:999px;padding:6px 14px;cursor:pointer;color:var(--muted);font:600 11.5px var(--f-ui);letter-spacing:.12em;text-transform:uppercase;display:inline-flex;align-items:center;gap:6px}
+.seg button:hover{color:var(--fg)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg svg{width:13px;height:13px}
+.ltool .rule{flex:1 1 40px;height:1px;background:var(--line2);min-width:20px}
+.ltool .cnt{color:var(--muted);font:600 12px var(--f-ui);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.lsub{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font:500 12px var(--f-ui);letter-spacing:.08em;text-transform:uppercase}
+.lsub button{background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;letter-spacing:inherit;display:inline-flex;gap:6px;align-items:center;padding:0}
+.lsub button:hover{color:var(--fg)}
+.llist{display:flex;flex-direction:column;gap:12px}
+.lmonth{margin:10px 2px 0;font:600 12px var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;gap:10px;align-items:center}
+.lmonth::after{content:"";flex:1;height:1px;background:var(--line)}
+.lc{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.18),0 6px 16px -10px rgba(0,0,0,.35);transition:border-color .15s,transform .15s;font-family:"IBM Plex Sans",var(--f-ui)}
+:root.light .lc{box-shadow:0 1px 2px rgba(16,30,40,.06),0 8px 18px -12px rgba(16,30,40,.25)}
+.lc:hover{border-color:var(--line2)}
+.lc.isnext{border-left:5px solid var(--accent)}
+.lc.manual{border-style:dashed}
+.lhd{all:unset;box-sizing:border-box;display:grid;grid-template-columns:76px minmax(0,1fr) auto 22px;align-items:center;gap:6px 18px;width:100%;padding:18px 20px 18px 10px;cursor:pointer;border-radius:10px}
+.lhd:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ldate{display:flex;flex-direction:column;align-items:center;line-height:1.05;text-transform:uppercase}
+.ldate .a{font-size:12px;font-weight:600;letter-spacing:.14em;color:var(--muted)}
+.ldate .b{font-size:26px;font-weight:600;margin:5px 0 4px;color:var(--info)}
+.ldate .b.wd{font-size:20px;letter-spacing:.04em}
+.ldate .c{font-size:12px;font-weight:500;letter-spacing:.14em;color:var(--muted)}
+.lmain{min-width:0}
+.lmain h4{margin:0;font-size:21px;font-weight:600;line-height:1.2;color:var(--fg);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.lmain h4 .orb{font:500 11px var(--f-mono);color:var(--dim);letter-spacing:.06em}
+.lmain .ls{margin-top:6px;color:var(--muted);font-size:15px;display:flex;flex-wrap:wrap;gap:2px 0}
+.lmain .ls span+span::before{content:"·";margin:0 8px;color:var(--dim)}
+.ltime{text-align:right;white-space:nowrap}
+.ltime b{display:block;font-size:21px;font-weight:600;color:var(--info);line-height:1.2}
+.ltime b.tbd{color:var(--fg)}
+.ltime small{display:block;margin-top:5px;font:500 12px var(--f-mono);letter-spacing:.12em;color:var(--muted)}
+.ltime .tminus{color:var(--accent);font-weight:600;letter-spacing:.04em}
+.lchev{width:22px;height:22px;color:var(--muted);transition:transform .15s}
+.lc.open .lchev{transform:rotate(90deg)}
+.lmore{border-top:1px solid var(--line);margin:0 20px;padding:14px 0 16px 94px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 22px;font-size:13px}
+.lmore div span{display:block;color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.lmore div b{font:500 13px var(--f-mono)}
+.lmore p{grid-column:1/-1;margin:2px 0 0;color:var(--muted);line-height:1.5;max-width:90ch}
+.lmore .del{grid-column:1/-1;justify-self:start;padding:0}
+@media (max-width:700px){
+  .lhd{grid-template-columns:58px minmax(0,1fr) 18px;padding:14px 14px 14px 6px}
+  .ltime{grid-column:2;grid-row:2;text-align:left}
+  .lchev{grid-column:3;grid-row:1}
+  .ldate .b{font-size:22px}
+  .lmain h4{font-size:18px}.ltime b{font-size:17px}
+  .lmore{padding-left:0;margin:0 14px}
+}
+body.wall .lmain h4,body.wall .ltime b{font-size:28px}
+body.wall .lmain .ls{font-size:18px}
+body.wall .ldate .b{font-size:34px}
+body.wall .ltool,body.wall .lsub button{display:none}
+body.wall .lwrap{max-width:none}
 /* Launch form */
 form.add{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));align-items:end}
 form.add label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
@@ -412,15 +471,19 @@ tr.manual td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 <!-- 1 Launch schedule -->
 <div class="view" id="v-launch" role="tabpanel" hidden>
   <div class="vh"><h2>Launch Schedule</h2><span class="meta" id="llMeta"></span>
-    <div class="act"><button class="btn sm" type="button" id="llRefresh">Refresh</button></div></div>
-  <div id="nextLaunch"></div>
-  <section class="panel">
-    <div class="ph"><h3>Upcoming — CCSFS &amp; KSC</h3><span class="src">Launch Library 2 + local entries</span></div>
-    <div class="tablewrap"><table>
-      <thead><tr><th>NET (Z)</th><th>NET (ET)</th><th>Vehicle</th><th>Mission</th><th>Pad</th><th>Window</th><th>Status</th><th></th></tr></thead>
-      <tbody id="llBody"><tr><td colspan="8" class="empty">Loading launches…</td></tr></tbody>
-    </table></div>
-  </section>
+    <div class="act"><span class="note">CCSFS &amp; KSC · Launch Library 2 + local entries</span></div></div>
+  <div class="lwrap">
+  <div class="ltool">
+    <div class="seg" role="group" aria-label="Upcoming or completed" id="llMode"><button type="button" data-v="up" aria-pressed="true">Upcoming</button><button type="button" data-v="done" aria-pressed="false">Completed</button></div>
+    <div class="seg" role="group" aria-label="List view" id="llView">
+      <button type="button" data-v="list" aria-pressed="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg>List</button>
+      <button type="button" data-v="next10" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M4.5 6h7M4.5 8.5h7M4.5 11h4"/></svg>Next 10</button>
+      <button type="button" data-v="month" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M6 6.5V14M10 6.5V14M2 10.2h12"/></svg>Month</button>
+    </div>
+    <span class="rule" aria-hidden="true"></span><span class="cnt" id="llCount"></span>
+  </div>
+  <div class="lsub"><span id="llUpd"></span><button type="button" id="llRefresh"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg>Refresh</button></div>
+  <div class="llist" id="llList" aria-live="polite"><div class="empty">Loading launches…</div></div>
   <section class="panel">
     <div class="ph"><h3>Add an operation</h3><span class="meta">For ops not in the public feed (static fires, hazardous ops, range support). Saved in this browser.</span></div>
     <form class="add pb" id="addForm">
@@ -432,6 +495,7 @@ tr.manual td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
       <button class="btn primary" type="submit">Add</button>
     </form>
   </section>
+  </div>
 </div>
 
 <!-- 2 Past 24 h -->
@@ -829,46 +893,118 @@ function setImg(box,src,href){
 }
 
 /* ---------- 1 launch schedule ---------- */
-const LL_URLS=["https://ll.thespacedevs.com/2.3.0/launches/upcoming/?location__ids=12,27&limit=20&mode=normal","https://ll.thespacedevs.com/2.2.0/launch/upcoming/?location__ids=12,27&limit=20&mode=normal"];
-let llData=[];
-async function loadLaunches(force){
-  $("#llMeta").textContent="loading…";
-  const cache=store.get("ll",null);
-  if(!force&&cache&&Date.now()-cache.t<30*60e3){llData=cache.d;renderLaunches(`cached ${fmtZ(new Date(cache.t))}`);fresh("launch",{t:cache.t,label:"updated"});return}
+// Eastern Range only: LL2 location 12 = Cape Canaveral SFS, 27 = Kennedy Space Center
+const LL_Q="location__ids=12,27&limit=25&mode=normal";
+const LL_URLS={up:[`https://ll.thespacedevs.com/2.3.0/launches/upcoming/?${LL_Q}`,`https://ll.thespacedevs.com/2.2.0/launch/upcoming/?${LL_Q}`],
+  done:[`https://ll.thespacedevs.com/2.3.0/launches/previous/?${LL_Q}`,`https://ll.thespacedevs.com/2.2.0/launch/previous/?${LL_Q}`]};
+const LL_KEY={up:"ll2",done:"llPrev"},LL_TTL={up:30*60e3,done:3*3600e3};
+let llData=[],llPrev=[],llMode=store.get("llMode","up"),llView=store.get("llView","list"),llT={up:0,done:0};
+const llOpen=new Set();
+const padShort=n=>(n||"").replace(/^Space Launch Complex /i,"SLC-").replace(/^Launch Complex /i,"LC-").replace(/^Unknown Pad$/i,"");
+const locShort=n=>(n||"").replace(/,\s*FL,\s*USA$/i,"").replace(/Cape Canaveral (SFS|Space Force Station)/i,"Cape Canaveral SFS");
+function mapLL(r){const pr=r.net_precision;return{id:String(r.id||""),
+  net:r.net,ws:r.window_start,we:r.window_end,veh:r.rocket?.configuration?.name||r.rocket?.configuration?.full_name||"",
+  mis:r.mission?.name||r.name,orbit:r.mission?.orbit?.abbrev||"",type:r.mission?.type||"",desc:r.mission?.description||"",
+  pad:r.pad?.name||"",loc:r.pad?.location?.name||"",prov:r.launch_service_provider?.name||"",
+  st:r.status?.abbrev||"",stn:r.status?.name||"",prec:(typeof pr==="string"?pr:pr?.name)||""}}
+async function loadLaunches(force,mode=llMode){
+  const key=LL_KEY[mode];$("#llMeta").textContent="loading…";
+  const cache=store.get(key,null);
+  const use=(d,t)=>{if(mode==="up")llData=d;else llPrev=d;llT[mode]=t};
+  if(!force&&cache&&Date.now()-cache.t<LL_TTL[mode]){use(cache.d,cache.t);renderLaunches(`cached ${fmtZ(new Date(cache.t))}`);if(mode==="up")fresh("launch",{t:cache.t,label:"updated"});return}
   let err;
-  for(const u of LL_URLS){try{const j=await getJSON(u,{accept:"application/json"});llData=(j.results||[]).map(r=>({
-      net:r.net,ws:r.window_start,we:r.window_end,veh:r.rocket?.configuration?.name||r.rocket?.configuration?.full_name||"",
-      mis:r.mission?.name||r.name,orbit:r.mission?.orbit?.abbrev||"",pad:r.pad?.name||"",prov:r.launch_service_provider?.name||"",
-      st:r.status?.abbrev||"",stn:r.status?.name||""}));
-      store.set("ll",{t:Date.now(),d:llData});renderLaunches(stamp());fresh("launch",{t:Date.now(),label:"updated"});return}catch(e){err=e}}
-  if(cache){llData=cache.d;renderLaunches(`feed unavailable (${err.message}); showing cache from ${fmtZ(new Date(cache.t))}`);fresh("launch",{t:cache.t,label:"cached",note:"feed down"})}
-  else{llData=[];renderLaunches(`feed unavailable: ${err.message}`);fresh("launch",{err:err.message})}
+  for(const u of LL_URLS[mode]){try{const j=await getJSON(u,{accept:"application/json"});const d=(j.results||[]).map(mapLL);const t=Date.now();
+      store.set(key,{t,d});use(d,t);renderLaunches(stamp());if(mode==="up")fresh("launch",{t,label:"updated"});return}catch(e){err=e}}
+  if(cache){use(cache.d,cache.t);renderLaunches(`feed unavailable (${err.message}); showing cache from ${fmtZ(new Date(cache.t))}`);if(mode==="up")fresh("launch",{t:cache.t,label:"cached",note:"feed down"})}
+  else{use([],0);renderLaunches(`feed unavailable: ${err.message}`);if(mode==="up")fresh("launch",{err:err.message})}
 }
-function statusPill(st,stn){const s=(st||"").toUpperCase();const cls=s==="GO"?"ok":s==="HOLD"||s==="FAILURE"?"crit":s==="TBC"?"warn":s==="IN FLIGHT"||s==="SUCCESS"?"info":"";return `<span class="pill ${cls}" title="${esc(stn)}">${esc(st||"—")}</span>`}
+function statusPill(st,stn){const s=(st||"").toUpperCase();const cls=s==="GO"?"ok":s==="HOLD"||s==="FAILURE"?"crit":s==="TBC"||s==="PARTIAL FAILURE"?"warn":s==="IN FLIGHT"||s==="SUCCESS"?"info":"";return `<span class="pill ${cls}" title="${esc(stn)}">${esc(st||"—")}</span>`}
+// ET clock time the way a launch schedule reads it: "7:55 a.m. EST"
+const ampm=t=>t.replace(/\bAM\b/,"a.m.").replace(/\bPM\b/,"p.m.");
+function fmtET(d,sec){return ampm(d.toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit",...(sec?{second:"2-digit"}:{}),timeZoneName:"short"}))}
+const etParts=d=>new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",day:"numeric",month:"short"}).formatToParts(d).reduce((a,x)=>(a[x.type]=x.value,a),{});
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+// net_precision from LL2 decides how much of the date/time is real (placeholders sit at 00Z on a month end, etc.)
+function llWhen(r){
+  const d=new Date(r.net),p=(r.prec||(r.manual?"Minute":"")).toLowerCase(),yr=d.getUTCFullYear();
+  const utcBlock=()=>({a:DOW[d.getUTCDay()],b:String(d.getUTCDate()),c:MON[d.getUTCMonth()]});
+  if(!p||p==="minute"||p==="second"){const e=etParts(d),sec=p==="second"&&d.getUTCSeconds();
+    return{exact:true,blk:{a:e.weekday,b:e.day,c:e.month},t:fmtET(d,sec),u:`${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}${sec?":"+pad(d.getUTCSeconds()):""} UTC`}}
+  if(p==="hour")return{blk:utcBlock(),t:"~"+ampm(d.toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",timeZoneName:"short"})),u:`~${pad(d.getUTCHours())}Z · hour est.`}
+  if(p==="morning"||p==="afternoon")return{blk:utcBlock(),t:p[0].toUpperCase()+p.slice(1),u:"time TBD"};
+  if(p==="day")return{blk:utcBlock(),t:"Time TBD",tbd:true};
+  if(p==="week")return{blk:{a:"Wk of",b:String(d.getUTCDate()),c:MON[d.getUTCMonth()]},t:"Day TBD",tbd:true};
+  if(p==="month")return{blk:{a:"NET",b:MON[d.getUTCMonth()],c:String(yr),wd:true},t:"Day TBD",tbd:true};
+  const q=p.match(/\((q\d|h\d)\)/i);
+  if(q)return{blk:{a:"NET",b:q[1].toUpperCase(),c:String(yr),wd:true},t:"Date TBD",tbd:true};
+  return{blk:{a:"",b:"TBD",c:String(yr),wd:true},t:"Date TBD",tbd:true};
+}
+const CHEV='<svg class="lchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+function llCard(r,isNext){
+  const w=llWhen(r),d=new Date(r.net),k=r.manual?"m"+r.idx:r.id||r.net+r.mis,open=llOpen.has(k);
+  const pad_=padShort(r.pad),loc=locShort(r.loc);
+  const where=r.manual?(r.pad||""):[pad_||"Pad TBD",loc].filter(Boolean).join(", ");
+  const st=(r.st||"").toUpperCase();
+  const pill=r.manual?'<span class="pill">LOCAL</span>':(st&&st!=="TBD"?statusPill(r.st,r.stn):"");
+  let win="";
+  if(r.manual)win=r.note||"";
+  else if(w.exact&&r.ws&&r.we){const a=new Date(r.ws),b=new Date(r.we),mins=Math.round((b-a)/60000);win=mins<=0?"Instantaneous":`${fmtLT(a)}–${fmtLT(b)} ET (${mins>=60?(mins/60).toFixed(mins%60?1:0)+" h":mins+" min"})`}
+  const sub=[r.veh,r.prov,where].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("");
+  const more=[
+    w.exact?`<div><span>NET</span><b>${fmtZ(d)} · ${esc(fmtL(d))} ET</b></div>`:"",
+    win?`<div><span>${r.manual?"Window / notes":"Window"}</span><b>${esc(win)}</b></div>`:"",
+    !r.manual&&r.stn?`<div><span>Status</span><b>${esc(r.stn)}</b></div>`:"",
+    r.orbit||r.type?`<div><span>Orbit / type</span><b>${esc([r.orbit,r.type].filter(Boolean).join(" · "))}</b></div>`:"",
+    r.desc?`<p>${esc(r.desc)}</p>`:"",
+    r.manual?`<button class="del" type="button" data-i="${r.idx}">Remove this entry</button>`:""].join("");
+  return `<article class="lc${isNext?" isnext":""}${r.manual?" manual":""}${open?" open":""}" data-k="${esc(k)}">
+<button class="lhd" type="button" aria-expanded="${open}">
+<span class="ldate"><span class="a">${esc(w.blk.a)}</span><span class="b${w.blk.wd?" wd":""}">${esc(w.blk.b)}</span><span class="c">${esc(w.blk.c)}</span></span>
+<span class="lmain"><h4>${esc(r.mis||r.veh)}${r.orbit?`<span class="orb">${esc(r.orbit)}</span>`:""}${pill}</h4><span class="ls">${sub}</span></span>
+<span class="ltime"><b class="${w.tbd?"tbd":""}">${esc(w.t)}</b>${w.u?`<small>${esc(w.u)}</small>`:""}${isNext?'<small class="tminus" id="countdown"></small>':""}</span>
+${CHEV}</button>
+<div class="lmore"${open?"":" hidden"}>${more||'<div><span>Details</span><b>None listed</b></div>'}</div></article>`;
+}
 function renderLaunches(meta){
-  $("#llMeta").textContent=meta;
-  const manual=store.get("manual",[]).map((m,i)=>({...m,manual:true,idx:i}));
-  const now=Date.now()-6*3600e3;
-  const rows=[...llData,...manual].filter(r=>new Date(r.net).getTime()>now).sort((a,b)=>new Date(a.net)-new Date(b.net));
-  const tb=$("#llBody");
-  if(!rows.length){tb.innerHTML=`<tr><td colspan="8" class="empty">No upcoming launches listed. Add operations below.</td></tr>`;$("#nextLaunch").innerHTML="";return}
-  tb.innerHTML=rows.map(r=>{const d=new Date(r.net);let win=r.note||"";
-    if(!r.manual&&r.ws&&r.we){const a=new Date(r.ws),b=new Date(r.we);const mins=Math.round((b-a)/60000);win=mins<=0?"instantaneous":`${fmtLT(a)}–${fmtLT(b)} ET (${mins>=60?(mins/60).toFixed(mins%60?1:0)+" h":mins+" min"})`}
-    return `<tr class="${r.manual?"manual":""}"><td class="m">${fmtZ(d)}</td><td class="m">${esc(fmtL(d))}</td><td>${esc(r.veh)}${r.prov?`<div class="src">${esc(r.prov)}</div>`:""}</td><td class="wrap">${esc(r.mis)}${r.orbit?` <span class="src">${esc(r.orbit)}</span>`:""}</td><td>${esc(r.pad)}</td><td class="m">${esc(win)}</td><td>${r.manual?'<span class="pill">LOCAL</span>':statusPill(r.st,r.stn)}</td><td>${r.manual?`<button class="del" type="button" data-i="${r.idx}" aria-label="Remove">Remove</button>`:""}</td></tr>`}).join("");
-  const n=rows.find(r=>new Date(r.net).getTime()>Date.now());
-  if(n){const d=new Date(n.net);$("#nextLaunch").innerHTML=`<div class="next"><span class="k">Next</span><span class="t">${esc(n.veh)} · ${esc(n.mis)}</span><span class="mono">${esc(n.pad)} · ${fmtZ(d)} / ${esc(fmtL(d))} ET</span><span class="c" id="countdown"></span></div>`;nextAt=d.getTime();cd()}
+  if(meta!=null)$("#llMeta").textContent=/^(updated|cached) /.test(meta)?"":meta;
+  document.querySelectorAll("#llMode button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===llMode));
+  document.querySelectorAll("#llView button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===llView));
+  const t=llT[llMode];$("#llUpd").textContent=t?"Updated "+new Date(t).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(","," at"):"";
+  let rows;
+  if(llMode==="up"){const manual=store.get("manual",[]).map((m,i)=>({...m,manual:true,idx:i}));const cut=Date.now()-6*3600e3;
+    rows=[...llData,...manual].filter(r=>new Date(r.net).getTime()>cut).sort((a,b)=>new Date(a.net)-new Date(b.net))}
+  else rows=[...llPrev].sort((a,b)=>new Date(b.net)-new Date(a.net));
+  const total=rows.length;if(llView==="next10")rows=rows.slice(0,10);
+  $("#llCount").textContent=`${rows.length} of ${total} mission${total===1?"":"s"}`;
+  const box=$("#llList");nextAt=0;
+  if(!rows.length){box.innerHTML=`<div class="empty">${llMode==="up"?"No upcoming Eastern Range launches listed. Add operations below.":"No completed launches in the feed."}</div>`;return}
+  const nx=llMode==="up"?rows.find(r=>new Date(r.net).getTime()>Date.now()&&llWhen(r).exact):null;
+  let html="",last="";
+  for(const r of rows){
+    if(llView==="month"){const d=new Date(r.net),m=`${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+      if(m!==last){const n=rows.filter(x=>{const y=new Date(x.net);return `${MON[y.getUTCMonth()]} ${y.getUTCFullYear()}`===m}).length;html+=`<h3 class="lmonth">${m} · ${n} mission${n===1?"":"s"}</h3>`;last=m}}
+    html+=llCard(r,r===nx)}
+  box.innerHTML=html;
+  if(nx){nextAt=new Date(nx.net).getTime();cd()}
 }
 let nextAt=0;function cd(){const el=$("#countdown");if(!el||!nextAt)return;let s=Math.max(0,Math.round((nextAt-Date.now())/1000));const d=Math.floor(s/86400);s%=86400;el.textContent=`T−${d?d+"d ":""}${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`}
 setInterval(cd,1000);
-$("#llBody").addEventListener("click",e=>{const b=e.target.closest(".del");if(!b)return;const m=store.get("manual",[]);m.splice(+b.dataset.i,1);store.set("manual",m);renderLaunches($("#llMeta").textContent)});
+$("#llList").addEventListener("click",e=>{
+  const b=e.target.closest(".del");
+  if(b){const m=store.get("manual",[]);m.splice(+b.dataset.i,1);store.set("manual",m);llOpen.clear();renderLaunches();return}
+  const h=e.target.closest(".lhd");if(!h)return;const c=h.closest(".lc"),k=c.dataset.k,o=!llOpen.has(k);
+  o?llOpen.add(k):llOpen.delete(k);c.classList.toggle("open",o);h.setAttribute("aria-expanded",o);c.querySelector(".lmore").hidden=!o});
+$("#llMode").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.dataset.v===llMode)return;llMode=b.dataset.v;store.set("llMode",llMode);
+  if(llMode==="done"&&!llT.done)loadLaunches(false,"done");else renderLaunches()});
+$("#llView").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;llView=b.dataset.v;store.set("llView",llView);renderLaunches()});
 $("#addForm").addEventListener("submit",e=>{e.preventDefault();const v=$("#fNet").value;if(!v)return;
-  const d=etLocalToDate(v);const m=store.get("manual",[]);m.push({net:d.toISOString(),veh:$("#fVeh").value.trim(),mis:$("#fMis").value.trim(),pad:$("#fPad").value.trim(),note:$("#fNote").value.trim()});store.set("manual",m);e.target.reset();renderLaunches($("#llMeta").textContent)});
+  const d=etLocalToDate(v);const m=store.get("manual",[]);m.push({net:d.toISOString(),veh:$("#fVeh").value.trim(),mis:$("#fMis").value.trim(),pad:$("#fPad").value.trim(),note:$("#fNote").value.trim()});store.set("manual",m);e.target.reset();llOpen.clear();renderLaunches()});
 function etLocalToDate(v){ // interpret datetime-local as America/New_York
   const guess=new Date(v+"Z");const off=etOffsetMin(guess);return new Date(guess.getTime()-off*60000)}
 function etOffsetMin(d){const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).formatToParts(d).reduce((a,x)=>(a[x.type]=x.value,a),{});
   return (Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute)-Math.floor(d.getTime()/60000)*60000)/60000}
-loaders.launch=()=>loadLaunches(false);
-$("#llRefresh").onclick=()=>loadLaunches(true);
+loaders.launch=()=>{loadLaunches(false,"up");if(llMode==="done")loadLaunches(false,"done")};
+$("#llRefresh").onclick=()=>loadLaunches(true,llMode);
 
 /* ---------- 2 past 24 h ---------- */
 let obsResults={};
