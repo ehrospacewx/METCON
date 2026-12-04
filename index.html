@@ -247,6 +247,8 @@ body.wall #skewT{height:calc(100vh - 200px);height:calc(100dvh - 200px)}
 @media (max-width:760px){.atr-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.atr-patch{grid-column:1/-1;grid-row:1;justify-self:center;width:min(60vw,240px)}#atrR{padding-left:0}}
 body.wall .atr{min-height:calc(100vh - 90px);min-height:calc(100dvh - 90px)}
 body.wall .atr-foot .note,body.wall #atrEdit,body.wall .atr-edit{display:none}
+.imgcell .cap .qsel{font:600 11px var(--f-ui);letter-spacing:.06em;text-transform:uppercase;background:var(--bg);color:var(--fg);border:1px solid var(--line2);border-radius:3px;padding:2px 4px;cursor:pointer;width:auto;max-width:100%}
+body.wall .imgcell .cap .qsel{font-size:13px}
 /* Model analysis: true 2x2 quad, sized so all four panels fit on one screen */
 #quad{grid-template-columns:repeat(2,minmax(0,1fr))}
 #quad .imgbox{min-height:0}
@@ -554,9 +556,10 @@ tr.manual td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 
 <!-- 4 Model analysis quad -->
 <div class="view" id="v-analysis" role="tabpanel" hidden>
-  <div class="vh"><h2>Model Analysis — Sfc to 500 mb</h2><span class="meta">SPC RAP-based mesoanalysis, current hour</span>
+  <div class="vh"><h2>Model Analysis</h2><span class="meta">SPC RAP-based mesoanalysis, current hour</span>
     <div class="act ctrl">
       <label>Sector <select id="mesoSector"><option value="18">Southeast (s18)</option><option value="19">CONUS (s19)</option></select></label>
+      <button class="btn sm" type="button" id="quadReset" title="Back to 300 / 500 / 850 / surface" hidden>Reset levels</button>
       <button class="btn sm" type="button" id="quadRefresh">Refresh</button>
       <a class="btn sm" href="https://www.spc.noaa.gov/exper/mesoanalysis/" target="_blank" rel="noopener">SPC mesoanalysis</a></div></div>
   <section class="panel"><div class="quad" id="quad"></div></section>
@@ -1138,13 +1141,23 @@ $("#impYes").onclick=()=>{$("#impConfirm").hidden=true;const f=impPending;impPen
 impLoad();
 
 /* ---------- 4 analysis quad ---------- */
-// top of the atmosphere first: 500 | 700 across the top, 850 | surface across the bottom
-const QUAD=[["500mb","500 mb"],["700mb","700 mb"],["850mb","850 mb"],["pmsl","Surface — MSLP & wind"]];
+// each panel has its own level picker; default is top of the atmosphere first: 300 | 500 across the top, 850 | surface across the bottom
+const QUAD_OPTS=[["300mb","300 mb"],["500mb","500 mb"],["700mb","700 mb"],["850mb","850 mb"],["925mb","925 mb"],["pmsl","Sfc · MSLP & wind"],["ttd","Sfc · T, Td & wind"]];
+const QUAD_DEF=["300mb","500mb","850mb","pmsl"];
+let quadSel=(()=>{const v=store.get("quad.sel",null);return Array.isArray(v)&&v.length===4&&v.every(x=>QUAD_OPTS.some(o=>o[0]===x))?v:[...QUAD_DEF]})();
+function quadCell(i,s){const p=quadSel[i],src=`https://www.spc.noaa.gov/exper/mesoanalysis/s${s}/${p}/${p}.gif`,href=`https://www.spc.noaa.gov/exper/mesoanalysis/new/viewsector.php?sector=${s}`;
+  const cell=imgCell("",src,href),b=cell.querySelector(".cap b");
+  b.innerHTML=`<select class="qsel" aria-label="Level for panel ${i+1}">${QUAD_OPTS.map(([k,l])=>`<option value="${k}"${k===p?" selected":""}>${esc(l)}</option>`).join("")}</select>`;
+  b.querySelector("select").onchange=e=>{quadSel[i]=e.target.value;store.set("quad.sel",quadSel);
+    const nc=quadCell(i,$("#mesoSector").value);cell.replaceWith(nc);quadDefBtn()};
+  return cell}
+function quadDefBtn(){$("#quadReset").hidden=quadSel.every((v,i)=>v===QUAD_DEF[i])}
 function loadQuad(){fresh("analysis",{t:Date.now(),label:"loaded"});
   const s=$("#mesoSector").value;store.set("sector",s);
   const q=$("#quad");q.innerHTML="";
-  QUAD.forEach(([p,t])=>q.appendChild(imgCell(t,`https://www.spc.noaa.gov/exper/mesoanalysis/s${s}/${p}/${p}.gif`,`https://www.spc.noaa.gov/exper/mesoanalysis/new/viewsector.php?sector=${s}`)));
+  quadSel.forEach((_,i)=>q.appendChild(quadCell(i,s)));quadDefBtn();
 }
+$("#quadReset").onclick=()=>{quadSel=[...QUAD_DEF];store.set("quad.sel",quadSel);loadQuad()};
 $("#mesoSector").value=store.get("sector","18");
 $("#mesoSector").onchange=loadQuad;loaders.analysis=loadQuad;$("#quadRefresh").onclick=loadQuad;
 
