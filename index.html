@@ -277,6 +277,37 @@ body.wall .smwrap iframe{height:calc(100vh - 140px);height:calc(100dvh - 140px)}
 .wsrset{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:end;border-top:1px solid var(--line);padding-top:12px}
 .wsrset label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)} .wsrset input{width:100%} .wsrsb{display:flex;gap:8px}
 .wsrset .note{grid-column:1/-1}
+/* Threat matrix: inputs & scoring, source values, how the numbers are made */
+.thbot{display:flex;flex-direction:column;gap:14px;margin-top:18px}
+.thbot .tablewrap{overflow-x:auto}
+.thopt{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.thopt input{accent-color:var(--accent)}
+.thpad{padding:8px 12px;margin:0}
+.thcfgt,.thsrct{width:100%;border-collapse:collapse;font-size:13px}
+.thcfgt th,.thcfgt td,.thsrct th,.thsrct td{padding:6px 10px;border-top:1px solid var(--line);text-align:left;vertical-align:middle}
+.thcfgt thead th,.thsrct thead th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;border-top:0}
+.thsrct thead th small{display:block;font:500 11px var(--f-mono);letter-spacing:0;text-transform:none;color:var(--dim)}
+.thcfgt tbody th,.thsrct tbody th{font-weight:600;color:var(--fg);vertical-align:top;white-space:nowrap}
+.thsrct tbody th small{display:block;font-weight:400;color:var(--muted);font-size:11.5px;white-space:normal;max-width:220px;margin-top:2px}
+.thcfgt tr.thg>*,.thsrct tr.thg>*{border-top:1px solid var(--line2)}
+.thcfgt td:not(.thml):not(.thsrcs),.thcfgt th:nth-child(n+4){width:150px}
+.thml{color:var(--fg)}.thml small{color:var(--dim)}
+.thcfgt td.thsrcs{vertical-align:top;white-space:normal;width:250px;min-width:200px}
+.thchip{display:inline-block;margin:2px 4px 2px 0;padding:4px 9px;border-radius:999px;border:1px solid var(--line2);background:var(--bg);color:var(--muted);font:600 11.5px var(--f-ui);cursor:pointer}
+.thchip:hover{border-color:var(--accent);color:var(--fg)}
+.thchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#1a1206}
+.thchip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.thcut{display:flex;align-items:center;gap:6px;white-space:nowrap;color:var(--muted)}
+.thcut input{width:64px;font:13px var(--f-mono);background:var(--bg);color:var(--fg);border:1px solid var(--line2);border-radius:3px;padding:3px 5px}
+.thcut .u{color:var(--dim);font-size:12px}
+.thcfgt .thlv,.thsrct .thlv{display:inline-block;padding:2px 7px;border-radius:3px;font:700 10.5px var(--f-ui);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line2)}
+.thsrct td.mono{font-family:var(--f-mono)}
+.thsrct tr.off td{color:var(--dim)}.thsrct tr.off td small,.thsrct td small{color:var(--dim)}
+.thsrct tr.thused td{background:var(--raised)}
+.thhowb{padding:6px 14px 10px;font-size:13.5px;line-height:1.55;color:var(--muted);max-width:120ch}
+.thhowb p{margin:8px 0}.thhowb b{color:var(--fg)}
+#thHow.flash{box-shadow:0 0 0 2px var(--accent);transition:box-shadow .3s}
+body.wall .thbot{display:none}
 /* Threat matrix */
 .thwrap{padding:0}
 .thtab{width:100%;border-collapse:separate;border-spacing:6px;font-size:16px}
@@ -580,21 +611,11 @@ tr.manual td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 <!-- Threat matrix -->
 <div class="view" id="v-threats" role="tabpanel" hidden>
   <div class="vh"><h2>Threat Matrix</h2><span class="meta" id="thMeta"></span>
-    <div class="act"><button class="btn sm" type="button" id="thInfo" title="How the matrix is assigned">ⓘ How it's scored</button><button class="btn sm" type="button" id="thAutoBtn">Refresh from data</button><button class="btn sm" type="button" id="thCarry">Carry over from yesterday</button><button class="btn sm" type="button" id="thClear">Clear</button></div></div>
+    <div class="act"><button class="btn sm" type="button" id="thInfo" title="Jump to how the matrix is scored, with its inputs">ⓘ How it's scored</button><button class="btn sm" type="button" id="thAutoBtn">Refresh from data</button><button class="btn sm" type="button" id="thCarry">Carry over from yesterday</button><button class="btn sm" type="button" id="thClear">Clear</button></div></div>
   <div class="impconfirm" id="thConfirm" hidden><span id="thAsk"></span> <button class="btn sm" type="button" id="thYes"></button><button class="btn sm" type="button" id="thNo">Cancel</button></div>
   <section class="panel thwrap"><div class="tablewrap"><table class="thtab" id="thTable"></table></div></section>
   <div class="thkey"><span class="thlv l0">None</span><span class="thlv l1">Low</span><span class="thlv l2">Moderate</span><span class="thlv l3">High</span><span class="note">Filled from data as a first guess. Click a cell to raise it, Shift-click to lower it (✎ = yours; right-click to hand it back to the data).</span></div>
-  <template id="thHowTpl"><div><h3>How the matrix is assigned</h3><ul class="thhowlist">
-    <li><b>Lightning</b> — NWS probability of thunder at the Cape: 10% Low, 25% Moderate, 55% High. An SPC thunder area raises it to at least Low, Marginal or higher to at least Moderate.</li>
-    <li><b>Surface winds</b> — NWS forecast winds at the Cape: Moderate for sustained 18 kt or gusts 25 kt, High for 35 kt (sustained or gusts), otherwise Low.</li>
-    <li><b>Winds aloft (to 400 ft)</b> — same grading as surface winds, using the highest GFS sustained wind and estimated gust between 262 and 394 ft at the Cape (gust = sustained at that height plus the 33 ft gust excess, as on Wind Analysis): Moderate for sustained 18 kt or gusts 25 kt, High for 35 kt, otherwise Low.</li>
-    <li><b>Severe / hail</b> — SPC Day 1–3 category at the Cape: Marginal Low, Slight Moderate, Enhanced or higher High.</li>
-    <li><b>Heavy rain / flooding</b> — NWS rainfall total (QPF) for the day: 0.25″ Low, 1″ Moderate, 2″ High.</li>
-    <li><b>Temperature</b> — heat index 98° / 103° / 108°, or low temperature 45° / 38° / 32°.</li>
-    <li><b>Marine &amp; coastal</b> — seas and gusts ~12 nm offshore: 5 / 7 / 10 ft, or 20 / 25 / 34 kt.</li>
-    <li><b>Tropical</b> — NWS chance of tropical-storm-force winds at the Cape: 5% Low, 20% Moderate, 50% High (or hurricane-force 5% Moderate, 20% High). Tropical storm, hurricane and storm surge watches set Moderate and warnings High. Today also notes the NHC Atlantic 7-day outlook, which covers the whole basin so it doesn't set the level.</li>
-    <li>Active NWS watches, warnings and advisories (severe, flood, wind, heat/freeze, small craft, gale, rip current…) raise the matching row on the days they cover.</li>
-    <li>Today only counts the hours left in the day. The data refreshes each time you open the slide if it is over 30 minutes old.</li></ul><p class="note">Cells marked ✎ were set by the forecaster and are never changed by the data. Click outside or press Esc to close.</p><button class="btn sm khclose" type="button">Close</button></div></template>
+  <div class="thbot"><section class="panel" id="thCfg" aria-label="Inputs and scoring"></section><section class="panel" id="thSrc" aria-label="Source values"></section><section class="panel" id="thHow" aria-label="How the numbers are made"></section></div>
 </div>
 
 <!-- 3 Impacts -->
@@ -1535,8 +1556,8 @@ let thDay="",th=null,thPending=null,thBusy=false;
 const thKey=d=>"thr."+d,tri=v=>[v,v,v];
 const thBlank=()=>({c:Object.fromEntries(TH_ROWS.map(([k])=>[k,[0,0,0]])),m:Object.fromEntries(TH_ROWS.map(([k])=>[k,[0,0,0]])),r:{},n:{},t:0,auto:0});
 function thFix(o){const b=thBlank();o={...b,...o};for(const [k] of TH_ROWS){o.c[k]||(o.c[k]=[0,0,0]);o.m[k]||(o.m[k]=[0,0,0]);o.r[k]||(o.r[k]=["","",""])}return o}
-function thLoad(){const d=etDay(Date.now());if(d!==thDay||!th){thDay=d;th=thFix(store.get(thKey(thDay),null)||{})}thRender();
-  if(!th.auto||Date.now()-th.auto>30*60000)thAuto()}
+function thLoad(){const d=etDay(Date.now());if(d!==thDay||!th){thDay=d;th=thFix(store.get(thKey(thDay),null)||{})}thRender();thPanels();
+  if(!thRaw||!th.auto||Date.now()-th.auto>30*60000)thAuto()}
 function thSave(){th.t=Date.now();store.set(thKey(thDay),th);thMeta()}
 function thMeta(){const ed=TH_ROWS.reduce((n,[k])=>n+th.m[k].filter(Boolean).length,0);
   $("#thMeta").textContent=thBusy?"pulling NWS grid, SPC outlooks and alerts…":th.auto?`first guess from data ${fmtZ(new Date(th.auto))}${ed?` · ${ed} cell${ed>1?"s":""} set by forecaster ✎`:""}`:th.t?`saved ${fmtL(new Date(th.t))} ET`:"not set yet today"}
@@ -1559,78 +1580,191 @@ $("#thNo").onclick=()=>{$("#thConfirm").hidden=true;thPending=null};
 $("#thYes").onclick=()=>{$("#thConfirm").hidden=true;thPending?.();thPending=null};
 $("#thClear").onclick=()=>thAsk("Clear your edits and notes and start over from the data?","Clear",()=>{th=thBlank();thSave();thRender();thAuto()});
 $("#thAutoBtn").onclick=()=>thAuto();
-function thHow(){keyHelp(false);const h=document.createElement("div");h.id="keyHelp";h.className="keyhelp";h.setAttribute("role","dialog");h.setAttribute("aria-label","How the threat matrix is assigned");
-  h.appendChild($("#thHowTpl").content.cloneNode(true));h.addEventListener("click",e=>{if(e.target===h||e.target.closest(".khclose"))h.remove()});document.body.appendChild(h);h.querySelector(".khclose").focus()}
-$("#thInfo").onclick=thHow;
 $("#thCarry").onclick=()=>{const prev=store.get(thKey(etDay(Date.now()-DAYMS)),null);
   if(!prev){thAsk("No matrix was saved yesterday in this browser.","OK",null);$("#thNo").hidden=true;$("#thYes").addEventListener("click",()=>$("#thNo").hidden=false,{once:true});return}
   const p0=thFix(prev),go=()=>{for(const [k] of TH_ROWS){for(const i of [0,1])if(p0.m[k][i+1]){th.c[k][i]=p0.c[k][i+1];th.m[k][i]=1}}th.n={...p0.n};thSave();thRender()};
   thAsk("Bring over yesterday's hand-set Tomorrow and Day 3 cells as today's Today and Tomorrow, plus the notes?","Carry over",go)};
 
-/* scoring: each returns [level, reason] for one ET day from the hourly samples */
+/* scoring. The first guess is made in two steps:
+   1. thAutoRun() fetches every source once and boils each down to daily numbers for Today / Tomorrow / Day 3
+      (NWS grid and offshore grid, Open-Meteo model guidance at the Cape, SPC outlooks, NWS alerts, NHC outlook);
+   2. thScore() turns those numbers into levels using the sources and cutoffs chosen under "Inputs & scoring"
+      (saved in this browser), so changing a toggle or cutoff rescores at once without fetching again. */
 function thSeries(prop,conv=v=>v){const out=[];for(const {validTime,value} of prop?.values||[]){if(value==null)continue;const [s0,dur]=validTime.split("/");const t0=Date.parse(s0);
   const m=dur.match(/P(?:(\d+)D)?T?(?:(\d+)H)?/),hrs=(+(m[1]||0))*24+(+(m[2]||0))||1;for(let h=0;h<hrs;h++)out.push([t0+h*3600e3,conv(value),hrs])}return out}
 const thMax=(a,d)=>{const v=a.filter(([t])=>etDay(t)===d&&t>=Date.now()-3600e3).map(x=>x[1]);return v.length?Math.max(...v):null};
 const thMin=(a,d)=>{const v=a.filter(([t])=>etDay(t)===d&&t>=Date.now()-3600e3).map(x=>x[1]);return v.length?Math.min(...v):null};
 const thSum=(a,d)=>{const v=a.filter(([t])=>etDay(t)===d&&t>=Date.now()-3600e3);return v.length?v.reduce((s,x)=>s+x[1]/x[2],0):null};
-const lvAt=(v,cuts)=>v==null?0:cuts.filter(c=>v>=c).length; // cuts = [low, moderate, high]
 const SPC_LV={TSTM:0,MRGL:1,SLGT:2,ENH:3,MDT:3,HIGH:3};
 const ALERT_RULES=[[/hurricane warning|storm surge warning|tropical storm warning/i,"trop",3],[/hurricane watch|storm surge watch|tropical storm watch/i,"trop",2],[/hurricane local statement|tropical/i,"trop",1],[/coastal flood|rip current|high surf|small craft/i,"marine",2],[/tornado warning|severe thunderstorm warning/i,"svr",3],[/tornado watch|severe thunderstorm watch/i,"svr",2],
   [/flash flood warning|flood warning/i,"rain",3],[/flood watch|flash flood watch/i,"rain",2],[/flood advisory/i,"rain",2],
   [/high wind warning|hurricane|tropical storm warning|extreme wind/i,"wind",3],[/wind advisory|tropical storm watch|hurricane watch/i,"wind",2],
   [/excessive heat|extreme heat|hard freeze|freeze warning|extreme cold/i,"temp",3],[/heat advisory|freeze watch|frost|cold weather advisory|wind chill/i,"temp",2],
   [/gale|storm warning|hurricane force|hazardous seas|special marine warning/i,"marine",3]];
+// ----- sources, metrics and default settings (the defaults reproduce the original matrix exactly) -----
+const TH_MODELS=[["gfs_seamless","GFS"],["ecmwf_ifs025","ECMWF"],["icon_seamless","ICON"],["gem_seamless","GEM"],["ncep_nbm_conus","NBM"]];
+const TH_SRC={nws:"NWS grid",spc:"SPC",nhc:"NHC",...Object.fromEntries(TH_MODELS)};
+const TH_MIDS=TH_MODELS.map(m=>m[0]);
+const TH_AVAIL={ltg:["nws","spc"],wind:["nws",...TH_MIDS],aloft:[...TH_MIDS],svr:["spc"],rain:["nws",...TH_MIDS],temp:["nws",...TH_MIDS],marine:["nws"],trop:["nws","nhc"]};
+// k: metric id · f: daily field name · ge (default) = higher is worse, le = lower is worse · cuts: Low, Moderate, High (null = that level isn't set by this metric)
+const TH_MET=[
+  {k:"ltg.pot",row:"ltg",f:"pot",l:"Probability of thunder",short:"thunder",u:"%",only:["nws"]},
+  {k:"wind.sus",row:"wind",f:"sus",l:"Sustained wind",short:"sustained",u:" kt"},{k:"wind.gust",row:"wind",f:"gust",l:"Gusts",short:"gusts",u:" kt"},
+  {k:"aloft.sus",row:"aloft",f:"asus",l:"Sustained, 262–394 ft",short:"sustained",u:" kt"},{k:"aloft.gust",row:"aloft",f:"agust",l:"Estimated gusts, 262–394 ft",short:"est. gusts",u:" kt"},
+  {k:"rain.qpf",row:"rain",f:"qpf",l:"Rainfall for the day",short:"QPF",u:"″",dec:2},
+  {k:"temp.hi",row:"temp",f:"hi",l:"Heat index, highest",short:"HI",u:"°"},{k:"temp.lo",row:"temp",f:"tmin",l:"Low temperature",short:"low",u:"°",le:true},
+  {k:"marine.seas",row:"marine",f:"seas",l:"Seas ~12 nm offshore",short:"seas",u:" ft"},{k:"marine.gust",row:"marine",f:"ogust",l:"Gusts ~12 nm offshore",short:"gusts",u:" kt"},
+  {k:"trop.ts",row:"trop",f:"ts",l:"Chance of tropical-storm-force winds",short:"TS-force winds",u:"%",only:["nws"]},{k:"trop.hu",row:"trop",f:"hu",l:"Chance of hurricane-force winds",short:"hurricane",u:"%",only:["nws"]}];
+const TH_CFG_DEF={comb:"mean",alerts:true,
+  src:{ltg:["nws","spc"],wind:["nws"],aloft:["gfs_seamless"],svr:["spc"],rain:["nws"],temp:["nws"],marine:["nws"],trop:["nws","nhc"]},
+  cut:{"ltg.pot":[10,25,55],"wind.sus":[0,18,35],"wind.gust":[0,25,35],"aloft.sus":[0,18,35],"aloft.gust":[0,25,35],"rain.qpf":[.25,1,2],
+    "temp.hi":[98,103,108],"temp.lo":[45,38,32],"marine.seas":[5,7,10],"marine.gust":[20,25,34],"trop.ts":[5,20,50],"trop.hu":[null,5,20]}};
+function thCfgLoad(){const s=store.get("th.cfg",null)||{},d=structuredClone(TH_CFG_DEF);
+  const c={comb:s.comb==="max"?"max":"mean",alerts:s.alerts!==false,src:{},cut:{}};
+  for(const k in d.src)c.src[k]=Array.isArray(s.src?.[k])?s.src[k].filter(x=>TH_AVAIL[k].includes(x)):d.src[k];
+  for(const k in d.cut)c.cut[k]=Array.isArray(s.cut?.[k])&&s.cut[k].length===3?s.cut[k].map((v,i)=>v===null||v===""?null:Number.isFinite(+v)?+v:d.cut[k][i]):d.cut[k];
+  return c}
+let thCfg=thCfgLoad(),thRaw=null;
+const thCfgSave=()=>store.set("th.cfg",thCfg);
+const thWantModels=()=>[...new Set(Object.values(thCfg.src).flat().filter(s=>TH_MIDS.includes(s)))];
+const lvCut=(v,cuts,le)=>v==null?0:cuts.reduce((n,c)=>n+(c!=null&&(le?v<=c:v>=c)?1:0),0);
+function heatIdx(T,RH){if(T==null||RH==null)return null;let hi=0.5*(T+61+(T-68)*1.2+RH*0.094);if((hi+T)/2<80)return hi; // NWS (Rothfusz with adjustments)
+  hi=-42.379+2.04901523*T+10.14333127*RH-.22475541*T*RH-.00683783*T*T-.05481717*RH*RH+.00122874*T*T*RH+.00085282*T*RH*RH-.00000199*T*T*RH*RH;
+  if(RH<13&&T>=80&&T<=112)hi-=((13-RH)/4)*Math.sqrt((17-Math.abs(T-95))/17);else if(RH>85&&T>=80&&T<=87)hi+=((RH-85)/10)*((87-T)/5);return hi}
 async function thAuto(){if(thBusy)return;thBusy=true;thMeta();$("#thAutoBtn").disabled=true;try{await thAutoRun()}catch(e){console.error(e);thBusy=false;$("#thAutoBtn").disabled=false;thRender();$("#thMeta").textContent+=` · first guess failed: ${e.message}`}}
 async function thAutoRun(){
-  const days=[0,1,2].map(i=>etDay(Date.now()+i*DAYMS)),got={},why=[];
+  const days=[0,1,2].map(i=>etDay(Date.now()+i*DAYMS)),why=[],models=thWantModels();
   const kt=u=>u?.includes("km_h")?v=>v*0.539957:v=>v,f=v=>v*9/5+32;
   const grid=async(lat,lon)=>{const pt=await getJSON(`https://api.weather.gov/points/${lat},${lon}`);return (await getJSON(pt.properties.forecastGridData)).properties};
-  const lowJet=getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${CAPE.lat}&longitude=${CAPE.lon}&hourly=wind_speed_10m,wind_speed_80m,wind_speed_100m,wind_speed_120m,wind_direction_120m,wind_gusts_10m&wind_speed_unit=kn&timezone=GMT&forecast_days=5&models=gfs_seamless`,{accept:"application/json"});
+  const MV=["temperature_2m","relative_humidity_2m","precipitation","wind_speed_10m","wind_gusts_10m","wind_speed_80m","wind_speed_100m","wind_speed_120m","wind_direction_80m","wind_direction_100m","wind_direction_120m"];
+  const om=models.length?getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${CAPE.lat}&longitude=${CAPE.lon}&hourly=${MV.join(",")}&models=${models.join(",")}&wind_speed_unit=kn&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=GMT&forecast_days=4`,{accept:"application/json"}):Promise.resolve(null);
   const two=getJSON("https://api.weather.gov/products/types/TWO/locations/AT").then(l=>getJSON(`https://api.weather.gov/products/${l["@graph"][0].id}`));
-  const [g,o,spc,al,lj,tw]=await Promise.allSettled([grid(CAPE.lat,CAPE.lon),grid(TH_OFF.lat,TH_OFF.lon),Promise.all([1,2,3].map(d=>spcCapeRisk(d).then(r=>r.best?.LABEL||"none").catch(()=>null))),
-    Promise.all([CAPE,TH_OFF].map(p=>getJSON(`https://api.weather.gov/alerts/active?point=${p.lat},${p.lon}`).then(j=>j.features).catch(()=>[]))),lowJet,two]);
-  const add=(k,i,lv,r)=>{got[k]??=[[0,""],[0,""],[0,""]];const c=got[k][i];if(r)c[1]=c[1]?c[1]+" · "+r:r;c[0]=Math.max(c[0],lv)};
-  if(g.status==="fulfilled"){const p=g.value,tw=kt(p.windGust?.uom);
-    const thun=thSeries(p.probabilityOfThunder),gust=thSeries(p.windGust,tw),sus=thSeries(p.windSpeed,kt(p.windSpeed?.uom)),qpf=thSeries(p.quantitativePrecipitation,v=>v/25.4),
-      tmp=thSeries(p.temperature,f),hi=thSeries(p.heatIndex,f),pop=thSeries(p.probabilityOfPrecipitation);
-    days.forEach((d,i)=>{const T=thMax(thun,d),P=thMax(pop,d),G=thMax(gust,d),S=thMax(sus,d),Q=thSum(qpf,d),X=thMax(tmp,d),N=thMin(tmp,d),H=thMax(hi,d);
-      add("ltg",i,lvAt(T,[10,25,55]),T==null?"no thunder data":`thunder ${Math.round(T)}%`);
-      const s_=S==null?null:Math.round(S),g_=G==null?null:Math.round(G);
-      add("wind",i,s_==null&&g_==null?0:(s_??0)>=35||(g_??0)>=35?3:(s_??0)>=18||(g_??0)>=25?2:1,S==null&&G==null?"no wind data":`sustained ${S==null?"—":Math.round(S)} kt · gusts ${G==null?"—":Math.round(G)} kt`);
-      add("rain",i,lvAt(Q,[.25,1,2]),Q==null?"no QPF":`QPF ${Q.toFixed(2)}″${P!=null?` · PoP ${Math.round(P)}%`:""}`);
-      const ht=lvAt(H,[98,103,108]),cd=lvAt(N==null?null:-N,[-45,-38,-32]);
-      const TS=thMax(thSeries(p.probabilityOfTropicalStormWinds),d),HU=thMax(thSeries(p.probabilityOfHurricaneWinds),d);
-      add("trop",i,(HU??0)>=20||(TS??0)>=50?3:(HU??0)>=5||(TS??0)>=20?2:(TS??0)>=5?1:0,TS==null&&HU==null?"no tropical wind threat":`TS-force winds ${Math.round(TS??0)}%${HU?` · hurricane ${Math.round(HU)}%`:""}`);
-      add("temp",i,Math.max(ht,cd),X==null?"no temps":`${Math.round(X)}° / ${Math.round(N)}°${H!=null&&H>X+1?` · HI ${Math.round(H)}°`:""}`)})}
+  const [g,o,spc,al,mo,tw]=await Promise.allSettled([grid(CAPE.lat,CAPE.lon),grid(TH_OFF.lat,TH_OFF.lon),Promise.all([1,2,3].map(d=>spcCapeRisk(d).then(r=>r.best?.LABEL||"none").catch(()=>null))),
+    Promise.all([CAPE,TH_OFF].map(p=>getJSON(`https://api.weather.gov/alerts/active?point=${p.lat},${p.lon}`).then(j=>j.features).catch(()=>[]))),om,two]);
+  const R={t:Date.now(),days,src:{},spc:null,nhc:null,alerts:null,models:new Set(models)};
+  if(g.status==="fulfilled"){const p=g.value,cv=kt(p.windGust?.uom);
+    const thun=thSeries(p.probabilityOfThunder),gust=thSeries(p.windGust,cv),sus=thSeries(p.windSpeed,kt(p.windSpeed?.uom)),qpf=thSeries(p.quantitativePrecipitation,v=>v/25.4),
+      tmp=thSeries(p.temperature,f),hi=thSeries(p.heatIndex,f),pop=thSeries(p.probabilityOfPrecipitation),ts=thSeries(p.probabilityOfTropicalStormWinds),hu=thSeries(p.probabilityOfHurricaneWinds);
+    R.src.nws=days.map(d=>({pot:thMax(thun,d),pop:thMax(pop,d),sus:thMax(sus,d),gust:thMax(gust,d),qpf:thSum(qpf,d),tmax:thMax(tmp,d),tmin:thMin(tmp,d),hi:thMax(hi,d),ts:thMax(ts,d),hu:thMax(hu,d)}))}
   else why.push("NWS grid");
-  // winds aloft: GFS gusts estimated at 262/328/394 ft = sustained at that height + the 33 ft gust excess (same method as Wind Analysis)
-  if(lj.status==="fulfilled"&&!lj.value.error){const h=lj.value.hourly,T=h.time.map(x=>Date.parse(x+"Z"));
-    days.forEach((d,i)=>{let best=null,sus=null;T.forEach((t,k)=>{if(etDay(t)!==d||t<Date.now()-3600e3)return;const g0=h.wind_gusts_10m[k],s0=h.wind_speed_10m[k];
-        for(const [m,ft] of [[120,394],[100,328],[80,262]]){const sv=h[`wind_speed_${m}m`]?.[k];if(sv==null)continue;if(!sus||sv>sus.s)sus={s:sv,ft,dir:h.wind_direction_120m?.[k]};
-          if(g0==null||s0==null)continue;const gv=sv+Math.max(0,g0-s0);if(!best||gv>best.g)best={g:gv,ft}}});
-      const s_=sus?Math.round(sus.s):null,g_=best?Math.round(best.g):null;
-      add("aloft",i,s_==null&&g_==null?0:(s_??0)>=35||(g_??0)>=35?3:(s_??0)>=18||(g_??0)>=25?2:1,
-        s_==null?"no GFS winds":`sustained ${s_} kt · est. gusts ${g_==null?"—":g_+" kt"} (≤${Math.max(sus.ft,best?.ft||0)} ft)${sus.dir!=null?" · "+cmp16(sus.dir):""}`)})}
-  else why.push("GFS winds aloft");
   if(o.status==="fulfilled"){const p=o.value,w=thSeries(p.waveHeight,v=>v*3.28084),og=thSeries(p.windGust,kt(p.windGust?.uom));
-    days.forEach((d,i)=>{const W=thMax(w,d),G=thMax(og,d),lv=Math.max(lvAt(W,[5,7,10]),lvAt(G,[20,25,34]));
-      add("marine",i,lv,W==null&&G==null?"no marine data":`seas ${W==null?"—":Math.round(W)} ft · gusts ${G==null?"—":Math.round(G)} kt`)})}
+    R.src.nws=R.src.nws||days.map(()=>({}));days.forEach((d,i)=>{R.src.nws[i].seas=thMax(w,d);R.src.nws[i].ogust=thMax(og,d)})}
   else why.push("offshore grid");
-  // NHC Atlantic outlook: noted on Today (it covers the whole basin, so it informs but does not set the level)
+  // model guidance at the Cape (Open-Meteo, one request for all selected models). Winds aloft: highest of 262/328/394 ft (80/100/120 m) each hour;
+  // estimated gust there = sustained at that height + the 33 ft gust excess (same method as Wind Analysis)
+  if(models.length){if(mo.status==="fulfilled"&&mo.value&&!mo.value.error){const H=mo.value.hourly,T=H.time.map(x=>Date.parse(x+"Z"));
+      for(const id of models){const gv=k=>H[`${k}_${id}`]||(models.length===1?H[k]:null)||[];
+        const t2=gv("temperature_2m"),rh=gv("relative_humidity_2m"),pr=gv("precipitation"),s10=gv("wind_speed_10m"),g10=gv("wind_gusts_10m");
+        const lv=[[120,394],[100,328],[80,262]].map(([m,ft])=>({ft,s:gv(`wind_speed_${m}m`),d:gv(`wind_direction_${m}m`)}));
+        const out=days.map(d=>{const r={sus:null,gust:null,qpf:null,tmax:null,tmin:null,hi:null,asus:null,agust:null,aft:null,adir:null};let n=0;
+          T.forEach((t,k)=>{if(etDay(t)!==d||t<Date.now()-3600e3)return;const mx=(key,v)=>{if(v!=null&&(r[key]==null||v>r[key]))r[key]=v};
+            mx("sus",s10[k]);mx("gust",g10[k]);if(pr[k]!=null){r.qpf=(r.qpf||0)+pr[k];n++}
+            if(t2[k]!=null){mx("tmax",t2[k]);if(r.tmin==null||t2[k]<r.tmin)r.tmin=t2[k];mx("hi",heatIdx(t2[k],rh[k]))}
+            for(const L of lv){const sv=L.s[k];if(sv==null)continue;if(r.asus==null||sv>r.asus){r.asus=sv;r.aft=L.ft;r.adir=L.d[k]}
+              if(g10[k]!=null&&s10[k]!=null)mx("agust",sv+Math.max(0,g10[k]-s10[k]))}});
+          return r});
+        if(out.some(r=>r.sus!=null||r.tmax!=null||r.asus!=null))R.src[id]=out;else why.push(TH_SRC[id])}}
+    else why.push("model guidance")}
   if(tw.status==="fulfilled"){const p=tw.value,t=(p.productText||"").replace(/\s+/g," "),age=Date.now()-Date.parse(p.issuanceTime);
     const pc=[...t.matchAll(/through 7 days[.\s]*\w+[.\s]*(\d+) percent/gi)].map(m=>+m[1]);
-    add("trop",0,0,age>2*DAYMS?"NHC outlooks paused (off-season)":/not expected during the next 7 days/i.test(t)&&!pc.length?"NHC: no development expected in 7 days":pc.length?`NHC: ${pc.length} area${pc.length>1?"s":""} in Atlantic, up to ${Math.max(...pc)}% in 7 days`:"NHC outlook: see Tropics")}
+    R.nhc=age>2*DAYMS?"NHC outlooks paused (off-season)":/not expected during the next 7 days/i.test(t)&&!pc.length?"NHC: no development expected in 7 days":pc.length?`NHC: ${pc.length} area${pc.length>1?"s":""} in Atlantic, up to ${Math.max(...pc)}% in 7 days`:"NHC outlook: see Tropics"}
   else why.push("NHC outlook");
-  if(spc.status==="fulfilled")spc.value.forEach((c,i)=>{if(c==null){why.push(`SPC Day ${i+1}`);return}
-    const lv=SPC_LV[c]??0;add("svr",i,lv,c==="none"?"SPC no thunder":`SPC ${c}`);if(c!=="none")add("ltg",i,c==="TSTM"?1:2,c==="TSTM"?"SPC thunder area":`SPC ${c}`)});
-  const seen=new Set(),alr={other:[]};for(const [k] of TH_ROWS)alr[k]=[];
-  for(const a of al.status==="fulfilled"?al.value.flat():[]){const pr=a.properties;if(seen.has(pr.id))continue;seen.add(pr.id);
-    const r=ALERT_RULES.find(([re])=>re.test(pr.event)),item={ev:pr.event,ends:pr.ends||pr.expires,hl:pr.headline,id:pr.id};(r?alr[r[1]]:alr.other).push(item);if(!r)continue;const s0=Date.parse(pr.onset||pr.effective),e0=Date.parse(pr.ends||pr.expires);
-    days.forEach((d,i)=>{if(etDay(s0)<=d&&etDay(e0)>=d)add(r[1],i,r[2],pr.event)})}
-  if(al.status==="fulfilled")th.al=alr;
-  for(const [k] of TH_ROWS)for(const i of [0,1,2]){const v=got[k]?.[i];if(!v)continue;th.r[k][i]=v[1];if(!th.m[k][i])th.c[k][i]=v[0]}
-  thBusy=false;$("#thAutoBtn").disabled=false;if(Object.keys(got).length){th.auto=Date.now();thSave()}thRender();
+  if(spc.status==="fulfilled"){R.spc=spc.value;spc.value.forEach((c,i)=>{if(c==null)why.push(`SPC Day ${i+1}`)})}else why.push("SPC");
+  if(al.status==="fulfilled"){const seen=new Set();R.alerts=al.value.flat().filter(a=>!seen.has(a.properties.id)&&seen.add(a.properties.id))}
+  thRaw=R;thBusy=false;$("#thAutoBtn").disabled=false;thWhy=why;
+  if(Object.keys(R.src).length||R.spc||R.alerts){th.auto=R.t;thScore()}else{thRender();thPanels()}
   if(why.length)$("#thMeta").textContent+=` · couldn't reach: ${why.join(", ")}`}
+let thWhy=[];
+// value of one metric for one day: from each selected source that has it, then blended (mean) or worst case
+function thVal(M,i){const sel=(thCfg.src[M.row]||[]).filter(s=>!M.only||M.only.includes(s)),list=[];
+  for(const s of sel){const v=thRaw?.src[s]?.[i]?.[M.f];if(v!=null&&Number.isFinite(v))list.push([s,v])}
+  if(!list.length)return {v:null,list};
+  const vs=list.map(x=>x[1]),v=thCfg.comb==="max"?(M.le?Math.min(...vs):Math.max(...vs)):vs.reduce((a,b)=>a+b,0)/vs.length;return {v,list}}
+const thFmt=(M,v)=>v==null?"—":M.dec?v.toFixed(M.dec):String(Math.round(v));
+function thScore(){if(!thRaw)return;const got={},days=thRaw.days;
+  const add=(k,i,lv,r)=>{got[k]??=[[0,""],[0,""],[0,""]];const c=got[k][i];if(r)c[1]=c[1]?c[1]+" · "+r:r;c[0]=Math.max(c[0],lv)};
+  for(const [k] of TH_ROWS){const mets=TH_MET.filter(M=>M.row===k);if(!mets.length)continue;
+    days.forEach((d,i)=>{let lv=0,parts=[],any=false;
+      for(const M of mets){const {v,list}=thVal(M,i);if(v==null)continue;any=true;lv=Math.max(lv,lvCut(v,thCfg.cut[M.k],M.le));
+        const vs=list.map(x=>x[1]),sp=list.length>1&&thFmt(M,Math.max(...vs))!==thFmt(M,Math.min(...vs))?` (${thFmt(M,Math.min(...vs))}–${thFmt(M,Math.max(...vs))})`:"";
+        if(!(M.k==="trop.hu"&&!v))parts.push(`${M.short} ${thFmt(M,v)}${M.u}${sp}`)}
+      if(k==="aloft"&&any){const sr=(thCfg.src.aloft||[]).map(s=>thRaw.src[s]?.[i]).filter(Boolean),ft=Math.max(0,...sr.map(r=>r.aft||0)),dr=sr.find(r=>r.adir!=null)?.adir;
+        if(ft)parts[parts.length-1]+=` (≤${ft} ft)`;if(dr!=null)parts.push(cmp16(dr))}
+      if(k==="rain"&&any){const P=thRaw.src.nws?.[i]?.pop;if(P!=null&&(thCfg.src.rain||[]).includes("nws"))parts.push(`PoP ${Math.round(P)}%`)}
+      if(k==="temp"&&any){const avg=f=>{const ws=(thCfg.src.temp||[]).map(s=>thRaw.src[s]?.[i]?.[f]).filter(v=>v!=null);return ws.length?ws.reduce((a,b)=>a+b,0)/ws.length:null};
+        const X=avg("tmax"),N=thVal(TH_MET.find(M=>M.k==="temp.lo"),i).v,Hh=thVal(TH_MET.find(M=>M.k==="temp.hi"),i).v;
+        if(X!=null)parts=[`${Math.round(X)}° / ${N==null?"—":Math.round(N)}°${Hh!=null&&Hh>X+1?` · HI ${Math.round(Hh)}°`:""}`]}
+      const sel=thCfg.src[k]||[];
+      add(k,i,lv,any?parts.join(" · "):k==="trop"&&sel.includes("nws")&&thRaw.src.nws?"no tropical wind threat":sel.length?`no data from ${sel.filter(s=>TH_AVAIL[k].includes(s)&&s!=="spc"&&s!=="nhc").map(s=>TH_SRC[s]).join(", ")||"selected sources"}`:"no sources selected")})}
+  if(thRaw.nhc&&(thCfg.src.trop||[]).includes("nhc"))add("trop",0,0,thRaw.nhc);
+  if(thRaw.spc){thRaw.spc.forEach((c,i)=>{if(c==null)return;const lv=SPC_LV[c]??0;
+    if((thCfg.src.svr||[]).includes("spc"))add("svr",i,lv,c==="none"?"SPC no thunder":`SPC ${c}`);
+    if((thCfg.src.ltg||[]).includes("spc")&&c!=="none")add("ltg",i,c==="TSTM"?1:2,c==="TSTM"?"SPC thunder area":`SPC ${c}`)})}
+  if(!(thCfg.src.svr||[]).includes("spc"))days.forEach((d,i)=>add("svr",i,0,"SPC turned off"));
+  const alr={other:[]};for(const [k] of TH_ROWS)alr[k]=[];
+  for(const a of thRaw.alerts||[]){const pr=a.properties,r=ALERT_RULES.find(([re])=>re.test(pr.event)),item={ev:pr.event,ends:pr.ends||pr.expires,hl:pr.headline,id:pr.id};(r?alr[r[1]]:alr.other).push(item);
+    if(!r||!thCfg.alerts)continue;const s0=Date.parse(pr.onset||pr.effective),e0=Date.parse(pr.ends||pr.expires);
+    days.forEach((d,i)=>{if(etDay(s0)<=d&&etDay(e0)>=d)add(r[1],i,r[2],pr.event)})}
+  if(thRaw.alerts)th.al=alr;
+  for(const [k] of TH_ROWS)for(const i of [0,1,2]){const v=got[k]?.[i];if(!v)continue;th.r[k][i]=v[1];if(!th.m[k][i])th.c[k][i]=v[0]}
+  thSave();thRender();thPanels();if(thWhy.length)$("#thMeta").textContent+=` · couldn't reach: ${thWhy.join(", ")}`}
+// ----- bottom panels: Inputs & scoring, Source values, How the numbers are made -----
+const thLvPill=i=>`<span class="thlv l${i+1}">${TH_LV[i+1]}</span>`;
+function thPanels(){thCfgRender();thSrcRender();thHowRender()}
+function thCfgRender(){const el=$("#thCfg");if(!el)return;
+  const chips=k=>TH_AVAIL[k].map(s=>`<button type="button" class="thchip" data-row="${k}" data-s="${s}" aria-pressed="${(thCfg.src[k]||[]).includes(s)}">${esc(TH_SRC[s])}</button>`).join("");
+  let rows="";
+  for(const [k,l] of TH_ROWS){const mets=TH_MET.filter(M=>M.row===k),n=Math.max(1,mets.length)+(k==="ltg"?1:0);
+    const head=`<th scope="rowgroup" rowspan="${n}">${esc(l)}</th><td rowspan="${n}" class="thsrcs">${chips(k)}</td>`;
+    if(!mets.length){rows+=`<tr class="thg">${head}<td class="thml">SPC Day 1–3 category at the Cape</td><td>${thLvPill(0)} Marginal</td><td>${thLvPill(1)} Slight</td><td>${thLvPill(2)} Enhanced +</td></tr>`;continue}
+    mets.forEach((M,j)=>{const c=thCfg.cut[M.k],sign=M.le?"≤":"≥";
+      rows+=`<tr class="${j?"":"thg"}">${j?"":head}<td class="thml">${esc(M.l)}${M.only?` <small>(${M.only.map(s=>TH_SRC[s]).join(", ")} only)</small>`:""}</td>${[0,1,2].map(i=>`<td><label class="thcut">${thLvPill(i)} ${sign} <input type="number" step="${M.dec?0.05:1}" data-m="${M.k}" data-i="${i}" value="${c[i]??""}" placeholder="—" aria-label="${esc(M.l)}: ${TH_LV[i+1]} ${sign}"><span class="u">${esc(M.u.trim())}</span></label></td>`).join("")}</tr>`});
+    if(k==="ltg")rows+=`<tr><td class="thml">SPC thunder area</td><td colspan="3" class="thml">${thLvPill(0)} at least Low in a thunder area; at least ${TH_LV[2]} where SPC has Marginal or higher</td></tr>`}
+  el.innerHTML=`<div class="ph"><h3>Inputs &amp; scoring</h3>
+    <label class="thopt">Combine sources <select id="thComb"><option value="mean"${thCfg.comb==="mean"?" selected":""}>Blend (mean)</option><option value="max"${thCfg.comb==="max"?" selected":""}>Worst case</option></select></label>
+    <label class="thopt"><input type="checkbox" id="thAlOn"${thCfg.alerts?" checked":""}> NWS watches, warnings &amp; advisories raise rows</label>
+    <button class="btn sm" type="button" id="thCfgReset">Reset to defaults</button></div>
+    <div class="tablewrap"><table class="thcfgt"><thead><tr><th>Threat</th><th>Inputs</th><th>Element</th><th>Low</th><th>Moderate</th><th>High</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note thpad">Highlighted inputs feed each threat. Each threat takes the highest level any of its elements reaches; a blank cutoff means that element doesn't set that level. Changes rescore right away and are saved in this browser. Cells you set by hand (✎) are never changed.</p>`}
+function thSrcRender(){const el=$("#thSrc");if(!el)return;const R=thRaw,lbl=["Today","Tomorrow","Day 3"];
+  if(!R){el.innerHTML=`<div class="ph"><h3>Source values</h3></div><p class="note thpad">Waiting for data…</p>`;return}
+  const hd=R.days.map((d,i)=>`<th>${lbl[i]}<small>${new Date(Date.parse(d+"T12:00:00Z")).toLocaleDateString("en-US",{timeZone:"UTC",weekday:"short",month:"short",day:"numeric"})}</small></th>`).join("");
+  let rows="";
+  for(const [k,l] of TH_ROWS){const mets=TH_MET.filter(M=>M.row===k);
+    for(const M of mets){const srcs=TH_AVAIL[k].filter(s=>s!=="spc"&&s!=="nhc"&&(!M.only||M.only.includes(s))),sel=thCfg.src[k]||[];
+      srcs.forEach((s,j)=>{const used=sel.includes(s),has=!!R.src[s],fetched=s==="nws"||R.models.has(s);
+        rows+=`<tr class="${j?"":"thg"}${used?"":" off"}">${j?"":`<th scope="rowgroup" rowspan="${srcs.length+1}">${esc(l)}<small>${esc(M.l)} (${esc(M.u.trim())})</small></th>`}<td>${esc(TH_SRC[s])}${used?"":" <small>not used</small>"}</td>${
+          R.days.map((d,i)=>{const v=R.src[s]?.[i]?.[M.f];return `<td class="mono">${v==null?(fetched||has?"—":'<small>not fetched</small>'):thFmt(M,v)}</td>`}).join("")}</tr>`});
+      rows+=`<tr class="thused"><td>${thCfg.comb==="max"?"Worst case":"Blend"} used</td>${R.days.map((d,i)=>{const {v}=thVal(M,i);return `<td class="mono">${v==null?"—":`<b>${thFmt(M,v)}</b> ${(L=>`<span class="thlv l${L}">${TH_LV[L]}</span>`)(lvCut(v,thCfg.cut[M.k],M.le))}`}</td>`}).join("")}</tr>`}
+    if(k==="svr"||k==="ltg"){if(k==="svr")rows+=`<tr class="thg${(thCfg.src.svr||[]).includes("spc")?"":" off"}"><th scope="row">${esc(l)}<small>SPC category at the Cape</small></th><td>SPC</td>${(R.spc||[null,null,null]).map(c=>`<td class="mono">${c==null?"—":c==="none"?"no thunder":c}</td>`).join("")}</tr>`}
+    if(k==="trop"&&R.nhc)rows+=`<tr class="${(thCfg.src.trop||[]).includes("nhc")?"":"off"}"><th scope="row">${esc(l)}<small>Atlantic outlook (basin-wide)</small></th><td>NHC</td><td colspan="3">${esc(R.nhc)}</td></tr>`}
+  el.innerHTML=`<div class="ph"><h3>Source values</h3><span class="meta">fetched ${fmtZ(new Date(R.t))} · each source's value for the day (hours left today), then the value the matrix used</span></div>
+    <div class="tablewrap"><table class="thsrct"><thead><tr><th>Threat / element</th><th>Source</th>${hd}</tr></thead><tbody>${rows}</tbody></table></div>`}
+function thHowRender(){const el=$("#thHow");if(!el)return;const c=thCfg.cut,S=k=>(thCfg.src[k]||[]).map(s=>TH_SRC[s]).join(", ")||"no sources",cut=(k,u="")=>{const x=c[k];return [0,1,2].filter(i=>x[i]!=null).map(i=>`${TH_LV[i+1]} ${x[i]}${u}`).join(", ")};
+  const cut0=cut;const cutW=(k,u)=>cut0(k,u).replace(/Low 0[^,]*/,"Low otherwise");
+  const leC=k=>{const x=c[k];return [0,1,2].filter(i=>x[i]!=null).map(i=>`${TH_LV[i+1]} ${x[i]}°`).join(", ")};
+  el.innerHTML=`<div class="ph"><h3>How the numbers are made</h3></div><div class="thhowb">
+  <p><b>Sources.</b> NWS grid is the National Weather Service gridded forecast (NDFD) for the Cape (${CAPE.lat}, ${CAPE.lon}), and for seas and offshore gusts a sea point about 12 nm off the Cape. GFS, ECMWF IFS 0.25°, ICON, GEM and NBM are hourly model guidance for the Cape from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, fetched in one request only when a threat uses them. SPC is the Day 1–3 convective outlook category at the Cape. NHC is the Atlantic Tropical Weather Outlook. Each source is first reduced to one number per day — the highest (or for low temperature the lowest, or for rain the total) over that day in Eastern time; Today only counts the hours left. When a threat uses more than one source, the matrix takes the <b>${thCfg.comb==="max"?"worst case (highest, or lowest for low temperature)":"blend: the mean of the sources that have a value"}</b>; the small range in a cell is the spread between sources. Source values above shows each one.</p>
+  <p><b>Lightning</b> (${S("ltg")}): probability of thunder, ${cut("ltg.pot","%")}. ${(thCfg.src.ltg||[]).includes("spc")?"An SPC thunder area raises the day to at least Low; Marginal or higher to at least Moderate.":"SPC is not used."}</p>
+  <p><b>Surface winds</b> (${S("wind")}): sustained ${cutW("wind.sus"," kt")}; gusts ${cutW("wind.gust"," kt")}. Models use the 33 ft (10 m) wind and gust.</p>
+  <p><b>Winds aloft, to 400 ft</b> (${S("aloft")}): the highest wind each hour among 262, 328 and 394 ft (80, 100 and 120 m; each model supplies the heights it has). Estimated gust there = that sustained wind plus the 33 ft gust excess (gust minus sustained), the same method as Wind Analysis. Sustained ${cutW("aloft.sus"," kt")}; estimated gusts ${cutW("aloft.gust"," kt")}.</p>
+  <p><b>Severe / hail</b> (${S("svr")}): SPC category at the Cape — Marginal Low, Slight Moderate, Enhanced or higher High.</p>
+  <p><b>Heavy rain / flooding</b> (${S("rain")}): rainfall total for the day (NWS QPF, model precipitation), ${cut("rain.qpf","″")}.</p>
+  <p><b>Temperature</b> (${S("temp")}): highest heat index ${cut("temp.hi","°")} — NWS supplies heat index; for models it is computed each hour from 2 m temperature and humidity with the NWS (Rothfusz) formula — or low temperature at or below ${leC("temp.lo")}.</p>
+  <p><b>Marine &amp; coastal</b> (${S("marine")}): seas ${cut("marine.seas"," ft")}, or gusts ${cut("marine.gust"," kt")}, at the offshore point.</p>
+  <p><b>Tropical</b> (${S("trop")}): NWS chance of tropical-storm-force winds at the Cape ${cut("trop.ts","%")}; hurricane-force ${cut("trop.hu","%")}. ${(thCfg.src.trop||[]).includes("nhc")?"Today also notes the NHC Atlantic 7-day outlook, which covers the whole basin, so it informs but doesn't set the level.":""}</p>
+  <p><b>Alerts.</b> ${thCfg.alerts?"Active NWS watches, warnings and advisories for the Cape and the offshore point raise the matching row on the days they cover: warnings set High, watches and advisories Moderate (tropical statements Low). They are always listed in the NWS alerts column.":"NWS watches, warnings and advisories are listed in the NWS alerts column but don't change levels (turned off above)."}</p>
+  <p><b>Your calls win.</b> The data only makes a first guess. A cell you click (✎) is never changed by a refresh; right-click it to hand it back to the data. Data refreshes when the tab is opened and the last pull is over 30 minutes old.</p></div>`}
+// panel events
+document.addEventListener("click",e=>{const b=e.target.closest("#thCfg .thchip");if(b){const k=b.dataset.row,s=b.dataset.s,cur=new Set(thCfg.src[k]||[]);cur.has(s)?cur.delete(s):cur.add(s);
+    thCfg.src[k]=TH_AVAIL[k].filter(x=>cur.has(x));thCfgSave();
+    if(TH_MIDS.includes(s)&&cur.has(s)&&!(thRaw?.models.has(s)))thAuto();else thScore();return}
+  if(e.target.closest("#thCfgReset")){thCfg=structuredClone(TH_CFG_DEF);thCfgSave();if(thWantModels().some(m=>!thRaw?.models.has(m)))thAuto();else thScore()}});
+document.addEventListener("change",e=>{const t=e.target;if(!t.closest?.("#thCfg"))return;
+  if(t.id==="thComb"){thCfg.comb=t.value;thCfgSave();thScore();return}
+  if(t.id==="thAlOn"){thCfg.alerts=t.checked;thCfgSave();thScore();return}
+  if(t.dataset.m){const v=t.value.trim();thCfg.cut[t.dataset.m][+t.dataset.i]=v===""?null:+v;thCfgSave();thScore()}});
+$("#thInfo").onclick=()=>{const h=$("#thHow");h.scrollIntoView({behavior:"smooth",block:"start"});h.classList.add("flash");setTimeout(()=>h.classList.remove("flash"),1400)};
 loaders.threats=thLoad;
 
 /* ---------- SPC Model Viewer: SPC's REFS ensemble viewer, embedded (HREF ended 3 Nov 2026) ---------- */
