@@ -215,6 +215,10 @@ body.wall .opsset{display:none}
 #skewCard .pb{background:#fff}
 body.wall #skewT{height:calc(100vh - 200px);height:calc(100dvh - 200px)}
 .sklegend{padding:8px 12px;border-top:1px solid var(--line)}
+.sndprev{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;padding:4px 9px;border:1px solid var(--line2);border-radius:4px}
+.sndprev input{accent-color:var(--accent)}.sndprev small{font:500 11px var(--f-mono);color:var(--dim)}
+.sklegend .swd{display:inline-block;width:22px;height:0;border-top:3px dotted rgba(215,25,28,.65);vertical-align:middle;margin-right:5px}
+.sidx .kv small.yd{color:var(--muted)}
 .sidx{padding:12px} .sidx .kv small{color:var(--dim);font-size:11px}
 #sndTable td,#sndTable th{text-align:right} #sndTable td:first-child,#sndTable th:first-child{text-align:left}
 #sndTable td{font-family:var(--f-mono)}
@@ -643,12 +647,12 @@ tr.manual td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 <!-- 5 Skew-T -->
 <div class="view" id="v-skewt" role="tabpanel" hidden>
   <div class="vh"><h2>XMR Sounding · Skew-T</h2><span class="meta" id="sndMeta">--</span>
-    <div class="act"><button class="btn sm" type="button" id="sndRefresh">Refresh</button>
+    <div class="act"><label class="sndprev" title="Overlay the sounding from about 24 hours earlier"><input type="checkbox" id="sndPrevOn"> Yesterday's sounding <small id="sndPrevMeta"></small></label><button class="btn sm" type="button" id="sndRefresh">Refresh</button>
       <a class="btn sm" href="https://www.spc.noaa.gov/exper/soundings/LATEST/XMR.gif" target="_blank" rel="noopener">SPC plot ↗</a></div></div>
   <div class="sndgrid">
     <section class="panel" id="skewCard">
       <div class="pb" style="padding:8px"><canvas id="skewT" aria-label="Skew-T log-P diagram of the latest Cape Canaveral sounding"></canvas></div>
-      <div class="legend sklegend"><span><i class="sw" style="background:#d7191c"></i>Temperature</span><span><i class="sw" style="background:#1a9641"></i>Dew point</span><span><i class="sw" style="background:#2b9be0"></i>Wet-bulb</span><span><i class="sw" style="background:#7a4a1e"></i>Surface parcel (dashed)</span><span>Background: isotherms at 45° (0 °C blue) · dry adiabats tan · moist adiabats green dashed · mixing ratio purple dotted (g/kg) · heights ft MSL · barbs kt</span></div>
+      <div class="legend sklegend"><span id="sndPrevLeg" hidden><i class="swd"></i><span></span></span><span><i class="sw" style="background:#d7191c"></i>Temperature</span><span><i class="sw" style="background:#1a9641"></i>Dew point</span><span><i class="sw" style="background:#2b9be0"></i>Wet-bulb</span><span><i class="sw" style="background:#7a4a1e"></i>Surface parcel (dashed)</span><span>Background: isotherms at 45° (0 °C blue) · dry adiabats tan · moist adiabats green dashed · mixing ratio purple dotted (g/kg) · heights ft MSL · barbs kt</span></div>
     </section>
     <section class="panel" id="sidxCard">
       <div class="ph"><h3>Key levels &amp; indices</h3><span class="meta" id="sidxMeta"></span></div>
@@ -1269,7 +1273,16 @@ const hhmmZ=t=>{const d=new Date(t);return `${pad(d.getUTCHours())}${pad(d.getUT
 function ago(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);if(s<60)return s+"s";const m=Math.floor(s/60);if(m<60)return m+"m "+pad(s%60)+"s";return Math.floor(m/60)+"h "+pad(m%60)+"m"}
 const fmtT=(v,d=1)=>v==null||!Number.isFinite(v)?"—":(Math.round(v*10**d)/10**d).toFixed(d);
 const hexA=(hex,a)=>{const h=String(hex).trim().replace("#","");if(!/^[0-9a-f]{6}$/i.test(h))return hex;return `rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`};
-const snd={stn:"KXMR",prof:null,valid:0,at:0,err:"",timer:0,src:""};
+const snd={stn:"KXMR",prof:null,valid:0,at:0,err:"",timer:0,src:"",prev:null,showPrev:store.get("snd.prev",true)};
+const sndMap=pr=>(pr||[]).map(l=>({p:num(l.pres),z:num(l.hght),t:num(l.tmpc),td:num(l.dwpc),dir:num(l.drct),kt:num(l.sknt)})).filter(l=>l.p!=null&&l.p>0).sort((a,b)=>b.p-a.p);
+// yesterday's sounding: the launch closest to 24 h before the current one (Iowa State archive, then SPC at that synoptic time)
+async function loadPrevSnd(){if(!snd.valid||(snd.prev&&snd.prev.for===snd.valid))return;const want=snd.valid-24*3600e3,mine=snd.valid;let got=null,src="";
+  try{const txt=await getTextExt(`https://mesonet.agron.iastate.edu/cgi-bin/request/raob.py?station=${snd.stn}&sts=${isoMin(new Date(want-3*3600e3))}&ets=${isoMin(new Date(want+3*3600e3))}`);
+    got=parseRaobCsv(txt);if(got)src="Iowa Environmental Mesonet"}catch(e){}
+  if(!got&&new Date(want).getUTCHours()%12===0){const t=new Date(want),ds=`${String(t.getUTCFullYear()).slice(2)}${pad(t.getUTCMonth()+1)}${pad(t.getUTCDate())}${pad(t.getUTCHours())}`;
+    try{got=parseSpcTxt(await getTextExt(`https://www.spc.noaa.gov/exper/soundings/${ds}_OBS/XMR.txt`),t.toISOString());if(got)src="Storm Prediction Center"}catch(e){}}
+  if(snd.valid!==mine)return;
+  snd.prev=got&&Math.abs(Date.parse(got.valid)-want)<=4*3600e3?{for:mine,valid:Date.parse(got.valid),prof:sndMap(got.profile),src}:{for:mine,err:true};renderSnd()}
 const ymdh=d=>`${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}00`;
 // Iowa State's sounding archive: a CSV of every level of every launch in a time range (catches special launches, not just 00Z/12Z)
 function parseRaobCsv(txt){const L=String(txt||"").trim().split(/\r?\n/);if(L.length<2)return null;
@@ -1305,8 +1318,8 @@ async function pollSnd(){clearTimeout(snd.timer);$("#sndMeta").textContent=snd.p
         try{got=parseSpcTxt(await getTextExt(`https://www.spc.noaa.gov/exper/soundings/${ds}_OBS/XMR.txt`),t.toISOString());if(got)src="Storm Prediction Center"}catch(e){errs.push(e.message||String(e));if(e.status!==404)break}
         t=new Date(+t-12*3600e3)}}
     if(!got)throw new Error("No XMR sounding data found in the Iowa State archive or at SPC for the last 2 days"+(errs.length?" ("+errs[errs.length-1]+")":"")+". The SMG Skew-T image below is still available.");
-    snd.prof=(got.profile||[]).map(l=>({p:num(l.pres),z:num(l.hght),t:num(l.tmpc),td:num(l.dwpc),dir:num(l.drct),kt:num(l.sknt)})).filter(l=>l.p!=null&&l.p>0).sort((a,b)=>b.p-a.p);
-    snd.valid=Date.parse(got.valid);snd.at=Date.now();snd.err="";snd.src=src}
+    snd.prof=sndMap(got.profile);
+    snd.valid=Date.parse(got.valid);snd.at=Date.now();snd.err="";snd.src=src;loadPrevSnd()}
   catch(e){snd.err=e.message||String(e)}
   const im=$("#smgImg");if(im){im.onerror=()=>{im.hidden=true;$("#smgMeta").textContent="Image not available right now"};im.onload=()=>{im.hidden=false;$("#smgMeta").textContent="image from weather.gov/smg"};im.src="https://www.weather.gov/images/smg/KSCSNDG.GIF?t="+Math.floor(Date.now()/600000)}
   renderSnd();fresh("skewt",snd.valid?{t:snd.valid,label:"sounding",note:snd.err?"refresh failed":""}:{err:snd.err||"no sounding"});snd.timer=setTimeout(pollSnd,20*60000)}
@@ -1331,15 +1344,19 @@ function sndIndices(prof){if(!prof||prof.length<5)return null;const pc=parcel(pr
   const mw=wsum?{kt:Math.hypot(u,v)/wsum,dir:(Math.atan2(-u,-v)*180/Math.PI+360)%360}:null;
   return {fzl:heightOfT(prof,0),m10:heightOfT(prof,-10),m20:heightOfT(prof,-20),cape:Math.round(cape),cin:Math.round(cin),li,ki,pw:pw/25.4,mw,plcl:pc&&pc.plcl,lfc,pc}}
 const ftOf=m=>m==null?"—":`${Math.round(m*3.28084/100)*100}`.replace(/\B(?=(\d{3})+(?!\d))/g,",")+" ft";
-function renderSnd(){const I=sndIndices(snd.prof);
+function renderSnd(){const I=sndIndices(snd.prof),P=snd.showPrev&&snd.prev?.prof?.length?snd.prev:null,Ip=P?sndIndices(P.prof):null;
+  const pv=snd.prev,pm=$("#sndPrevMeta"),pl=$("#sndPrevLeg");$("#sndPrevOn").checked=snd.showPrev;
+  pm.textContent=!pv?(snd.valid?"loading…":""):pv.err?"not available":`${new Date(pv.valid).toISOString().slice(8,10)}/${hhmmZ(pv.valid)}`;
+  pl.hidden=!P;if(P)pl.querySelector("span").textContent=`Yesterday ${new Date(P.valid).toISOString().slice(8,10)}/${hhmmZ(P.valid)} (dotted)`;
+  const yd=(f)=>{if(!Ip)return "";try{const v=f(Ip);return v==null||v===""?"":`yesterday ${v}`}catch(e){return ""}};
   $("#sndMeta").textContent=snd.err&&!snd.prof?`Couldn't load: ${snd.err}`:snd.valid?`${snd.stn} ${new Date(snd.valid).toISOString().slice(5,10).replace("-","/")} ${hhmmZ(snd.valid)} · ${snd.src}${snd.err?" · last refresh failed":""}`:"Loading…";
   $("#sidxMeta").textContent=snd.valid?`valid ${hhmmZ(snd.valid)} · ${ago(Date.now()-snd.valid)} ago`:"";
-  const row=(k,v,h="")=>`<div class="kv"><span>${k}</span><b>${v}</b>${h?`<small>${h}</small>`:""}</div>`;
+  const row=(k,v,h="",y="")=>`<div class="kv"><span>${k}</span><b>${v}</b>${h?`<small>${h}</small>`:""}${y?`<small class="yd">${y}</small>`:""}</div>`;
   $("#sidxBody").innerHTML=I?[
-      row("Freezing level",ftOf(I.fzl),"0 °C"),row("−10 °C height",ftOf(I.m10),"charging zone"),row("−20 °C height",ftOf(I.m20)),
-      row("Surface CAPE",`${I.cape} J/kg`,I.cin<-1?`CIN ${I.cin}`:""),row("Lifted index",I.li==null?"—":I.li.toFixed(1)),row("K index",I.ki==null?"—":Math.round(I.ki)),
-      row("Precipitable water",`${I.pw.toFixed(2)} in`),row("850–300 mb mean wind",I.mw?`${String(Math.round(I.mw.dir/10)*10).padStart(3,"0")}° ${Math.round(I.mw.kt)} kt`:"—","steering flow (from)"),
-      row("LCL",I.plcl?`${Math.round(I.plcl)} mb`:"—"),row("LFC",I.lfc?`${Math.round(I.lfc)} mb`:"none")].join("")
+      row("Freezing level",ftOf(I.fzl),"0 °C",yd(J=>ftOf(J.fzl))),row("−10 °C height",ftOf(I.m10),"charging zone",yd(J=>ftOf(J.m10))),row("−20 °C height",ftOf(I.m20),"",yd(J=>ftOf(J.m20))),
+      row("Surface CAPE",`${I.cape} J/kg`,I.cin<-1?`CIN ${I.cin}`:"",yd(J=>`${J.cape} J/kg`)),row("Lifted index",I.li==null?"—":I.li.toFixed(1),"",yd(J=>J.li==null?null:J.li.toFixed(1))),row("K index",I.ki==null?"—":Math.round(I.ki),"",yd(J=>J.ki==null?null:Math.round(J.ki))),
+      row("Precipitable water",`${I.pw.toFixed(2)} in`,"",yd(J=>`${J.pw.toFixed(2)} in`)),row("850–300 mb mean wind",I.mw?`${String(Math.round(I.mw.dir/10)*10).padStart(3,"0")}° ${Math.round(I.mw.kt)} kt`:"—","steering flow (from)",yd(J=>J.mw?`${String(Math.round(J.mw.dir/10)*10).padStart(3,"0")}° ${Math.round(J.mw.kt)} kt`:null)),
+      row("LCL",I.plcl?`${Math.round(I.plcl)} mb`:"—","",yd(J=>J.plcl?`${Math.round(J.plcl)} mb`:null)),row("LFC",I.lfc?`${Math.round(I.lfc)} mb`:"none","",yd(J=>J.lfc?`${Math.round(J.lfc)} mb`:"none"))].join("")
     :`<div class="empty">${snd.err?esc(snd.err):"Loading…"}</div>`;
   const L=snd.prof||[],mand=[1000,925,850,700,500,400,300,250,200,150,100];
   $("#sndTable tbody").innerHTML=L.filter(l=>mand.includes(Math.round(l.p))||l===L[0]).map(l=>`<tr><td>${Math.round(l.p)}${l===L[0]?" sfc":""}</td><td>${l.z==null?"—":Math.round(l.z*3.28084).toLocaleString()}</td><td>${fmtT(l.t)}</td><td>${fmtT(l.td)}</td><td>${l.dir==null?"—":String(Math.round(l.dir)).padStart(3,"0")+"°"}</td><td>${l.kt==null?"—":Math.round(l.kt)}</td></tr>`).join("");
@@ -1375,7 +1392,11 @@ function renderSkew(){const cv=$("#skewT");if(!cv)return;const dpr=window.device
   // sounding: wet-bulb, parcel, dew point, temperature
   const I=sndIndices(snd.prof);
   const tr=(key,col,wd)=>{c.beginPath();let st=false;for(const l of Lv){const v=key==="tw"?(l.t!=null&&l.td!=null?wetBulb(l.t,l.td,l.p):null):l[key];if(v==null)continue;const x=X(v,l.p),y=Y(l.p);st?c.lineTo(x,y):(c.moveTo(x,y),st=true)}c.strokeStyle=col;c.lineWidth=wd;c.stroke()};
-  if(Lv.length){tr("tw",WB,1.2);
+  if(Lv.length){
+    if(snd.showPrev&&snd.prev?.prof?.length){const PL=snd.prev.prof.filter(l=>l.p>=100);c.save();c.globalAlpha=.6;c.setLineDash([.5,5]);c.lineCap="round";
+      for(const [key,col] of [["td",DC],["t",TC]]){c.beginPath();let st=false;for(const l of PL){if(l[key]==null)continue;const x=X(l[key],l.p),y=Y(l.p);st?c.lineTo(x,y):(c.moveTo(x,y),st=true)}c.strokeStyle=col;c.lineWidth=3.2;c.stroke()}
+      c.restore()}
+    tr("tw",WB,1.2);
     if(I&&I.pc){const pts=[];for(let p=Lv[0].p;p>=150;p-=10)pts.push([I.pc.at(p),p]);poly(pts,"#7a4a1e",1.6,[7,4])}
     tr("td",DC,2.6);tr("t",TC,2.6)}
   c.restore();
@@ -1431,7 +1452,8 @@ function barb(c,x,y,dir,kt,col){const r=(dir)*Math.PI/180,L=24,ux=Math.sin(r),uy
   while(k>=50){const [ax,ay]=at(pos),[bx2,by2]=at(pos+6);c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+px*10,ay+py*10);c.lineTo(bx2,by2);c.closePath();c.fill();pos+=8;k-=50}
   while(k>=10){const [ax,ay]=at(pos);c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+px*10+ux*3,ay+py*10+uy*3);c.stroke();pos+=step;k-=10}
   if(k>=5){if(pos===0)pos=step;const [ax,ay]=at(pos);c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+px*5+ux*1.5,ay+py*5+uy*1.5);c.stroke()}}
-loaders.skewt=pollSnd;$("#sndRefresh").onclick=pollSnd;
+loaders.skewt=pollSnd;$("#sndRefresh").onclick=()=>{snd.prev=null;pollSnd()};
+$("#sndPrevOn").onchange=e=>{snd.showPrev=e.target.checked;store.set("snd.prev",snd.showPrev);renderSnd()};
 window.__metconRenderSkew=renderSkew;
 if(window.ResizeObserver)new ResizeObserver(()=>{if(!$("#v-skewt").hidden)renderSkew()}).observe($("#skewT"));
 }
