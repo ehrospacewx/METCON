@@ -1335,22 +1335,23 @@ async function pollSnd(){clearTimeout(snd.timer);$("#sndMeta").textContent=snd.p
     try{const ets=new Date(),sts=new Date(+ets-48*3600e3);
       got=parseRaobCsv(await getTextExt(`https://mesonet.agron.iastate.edu/cgi-bin/request/raob.py?station=${snd.stn}&sts=${isoMin(sts)}&ets=${isoMin(ets)}`));if(got)src="Iowa Environmental Mesonet"}
     catch(e){errs.push(e.message||String(e))}
-    // 2) the JSON service at the synoptic times
-    if(!got){let t=new Date();t.setUTCMinutes(0,0,0);t.setUTCHours(t.getUTCHours()>=12?12:0);
-      for(let i=0;i<4&&!got;i++){try{const j=await getJSON(`https://mesonet.agron.iastate.edu/json/raob.py?station=${snd.stn}&ts=${ymdh(t)}`,{accept:"application/json"});const p=(j.profiles||[])[0];if(p&&(p.profile||[]).length>5){got=p;src="Iowa Environmental Mesonet"}}catch(e){errs.push(e.message||String(e));break}
-        t=new Date(+t-12*3600e3)}}
-    // 3) SPC's observed soundings (00Z and 12Z); a cycle that isn't posted (404) just moves on to the one before
-    if(!got){let t=new Date();t.setUTCMinutes(0,0,0);t.setUTCHours(t.getUTCHours()>=12?12:0);
-      for(let i=0;i<4&&!got;i++){const ds=`${String(t.getUTCFullYear()).slice(2)}${pad(t.getUTCMonth()+1)}${pad(t.getUTCDate())}${pad(t.getUTCHours())}`;
-        try{got=parseSpcTxt(await getTextExt(`https://www.spc.noaa.gov/exper/soundings/${ds}_OBS/XMR.txt`),t.toISOString());if(got)src="Storm Prediction Center"}catch(e){errs.push(e.message||String(e));if(e.status!==404)break}
-        t=new Date(+t-12*3600e3)}}
+    // 2) and 3): if the archive has nothing, or nothing from the latest cycle yet, also ask Iowa State's JSON service and SPC for the
+    // most recent 12Z/00Z cycles; whichever source has the newest launch wins (SPC often posts the 12Z before the archive has it)
+    let c0=new Date();c0.setUTCMinutes(0,0,0);c0.setUTCHours(c0.getUTCHours()>=11?12:0);if(c0>Date.now()+3600e3)c0=new Date(+c0-12*3600e3);
+    const newer=(g,s2)=>{if(g&&(!got||Date.parse(g.valid)>Date.parse(got.valid))){got=g;src=s2}};
+    for(let i=0;i<4&&(!got||Date.parse(got.valid)<+c0-12*3600e3*i);i++){const t=new Date(+c0-12*3600e3*i);
+      try{const j=await getJSON(`https://mesonet.agron.iastate.edu/json/raob.py?station=${snd.stn}&ts=${ymdh(t)}`,{accept:"application/json"});const p=(j.profiles||[])[0];if(p&&(p.profile||[]).length>5)newer(p,"Iowa Environmental Mesonet")}catch(e){errs.push(e.message||String(e))}
+      if(got&&Date.parse(got.valid)>=+t-3*3600e3)break;
+      const ds=`${String(t.getUTCFullYear()).slice(2)}${pad(t.getUTCMonth()+1)}${pad(t.getUTCDate())}${pad(t.getUTCHours())}`;
+      try{newer(parseSpcTxt(await getTextExt(`https://www.spc.noaa.gov/exper/soundings/${ds}_OBS/XMR.txt`),t.toISOString()),"Storm Prediction Center")}catch(e){errs.push(e.message||String(e))}
+      if(got&&Date.parse(got.valid)>=+t-3*3600e3)break}
     if(!got)throw new Error("No XMR sounding data found in the Iowa State archive or at SPC for the last 2 days"+(errs.length?" ("+errs[errs.length-1]+")":"")+". The SMG Skew-T image below is still available.");
     const gv=Date.parse(got.valid);
     if(snd.manual&&gv<snd.manual.valid){snd.err=""} // the file you loaded is newer than anything online: keep it
     else{if(snd.manual){snd.manual=null;store.set("snd.manual",null)}snd.prof=sndMap(got.profile);snd.valid=gv;snd.at=Date.now();snd.err="";snd.src=src;loadPrevSnd()}}
   catch(e){snd.err=e.message||String(e)}
   const im=$("#smgImg");if(im){im.onerror=()=>{im.hidden=true;$("#smgMeta").textContent="Image not available right now"};im.onload=()=>{im.hidden=false;$("#smgMeta").textContent="image from weather.gov/smg"};im.src="https://www.weather.gov/images/smg/KSCSNDG.GIF?t="+Math.floor(Date.now()/600000)}
-  renderSnd();fresh("skewt",snd.valid?{t:snd.valid,label:"sounding",note:snd.err?"refresh failed":""}:{err:snd.err||"no sounding"});snd.timer=setTimeout(pollSnd,20*60000)}
+  renderSnd();fresh("skewt",snd.valid?{t:snd.valid,label:"sounding",note:snd.err?"refresh failed":""}:{err:snd.err||"no sounding"});const hz=new Date().getUTCHours(),due12=new Date();due12.setUTCHours(12,0,0,0);snd.timer=setTimeout(pollSnd,(hz>=11&&hz<16&&snd.valid<+due12-3*3600e3?5:20)*60000)}
 // Sounding files dropped in by a forecaster: WMO TEMP (TTAA/TTBB/PPBB), SPC observed-sounding text, or the Iowa State CSV.
 // Returns {valid (ms), prof:[{p,z,t,td,dir,kt}] surface first, note} or throws with a plain-language reason.
 function decodeTEMP(txt,fname){
@@ -2384,10 +2385,11 @@ if(!AM_SITES[am.site])am.site="KXMR";if(!AM_MODELS.some(m=>m[0]===am.model))am.m
 $("#amSite").value=am.site;
 $("#amTabs").innerHTML=AM_MODELS.map(([k,l,len])=>`<button class="amtab" role="tab" type="button" data-k="${k}" aria-selected="false">${l}<small id="am-s-${k}">${len}</small></button>`).join("");
 const amRun=$("#amRun"),amMsg=$("#amMsg"),amInner=$("#amInner");
-// Chart size: drawn to fit the space from the top of the chart to the bottom of the window, so the whole section shows without scrolling
+// Chart size: drawn to fit the space from the top of the chart to the bottom of the window
 function amSize(){const fig=$(".amfig"),cw=fig&&fig.clientWidth||1400,top=fig&&fig.offsetParent?fig.getBoundingClientRect().top+window.scrollY:300;
-  const avail=Math.max(300,window.innerHeight-top-8),W=Math.round(Math.min(1800,Math.max(1250,cw*1.15))),Ht=Math.round(Math.min(1150,Math.max(470,W*avail/cw))),pwH=Ht<800?105:150;
-  return {W,H:Ht-pwH,pwH}}
+  // the time-height section down through its date/time labels fits on screen; the PWAT strip sits just below (scroll to see it)
+  const avail=Math.max(300,window.innerHeight-top-6),W=Math.round(Math.min(1800,Math.max(1250,cw*1.15))),H=Math.round(Math.min(1000,Math.max(480,W*avail/cw+28)));
+  return {W,H,pwH:150}}
 const amOpts=extra=>{const [la,lo,nm]=AM_SITES[am.site];return Object.assign({lat:la,lon:lo,site:am.site,name:nm,pw:true},amSize(),extra)};
 // redraw a loaded run at the current window size (no new download)
 async function amFit(r,m){const S=amSize();if(!r||!r.data||(Math.abs(r.geo.W-S.W)<=S.W*.03&&Math.abs(r.geo.H-(S.H+S.pwH))<=(S.H+S.pwH)*.03))return r;
