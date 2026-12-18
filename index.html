@@ -1064,7 +1064,11 @@ async function loadLaunches(force,mode=llMode){
   if(cache){use(cache.d,cache.t);renderLaunches(`feed unavailable (${err.message}); showing cache from ${fmtZ(new Date(cache.t))}`);if(mode==="up")fresh("launch",{t:cache.t,label:"cached",note:"feed down"})}
   else{use([],0);renderLaunches(`feed unavailable: ${err.message}`);if(mode==="up")fresh("launch",{err:err.message})}
 }
-function statusPill(st,stn){const s=(st||"").toUpperCase();const cls=s==="GO"?"ok":s==="HOLD"||s==="FAILURE"?"crit":s==="TBC"||s==="PARTIAL FAILURE"?"warn":s==="IN FLIGHT"||s==="SUCCESS"?"info":"";return `<span class="pill ${cls}" title="${esc(stn)}">${esc(st||"—")}</span>`}
+// Launch Library 2's status is about the SCHEDULE only (is the date firm?), never a range, weather or launch go/no-go,
+// so it is shown in schedule words and in neutral colours: "Go" there would read as a go call, which is only given in the count.
+const LL_SCHED={"GO":["Date firm","info"],"TBC":["Date likely","warn"],"TBD":["Date TBD",""],"HOLD":["Schedule hold","warn"],"IN FLIGHT":["In flight","info"],"SUCCESS":["Launched","info"],"FAILURE":["Failure","crit"],"PARTIAL FAILURE":["Partial failure","warn"]};
+const schedText=(st,stn)=>(LL_SCHED[(st||"").toUpperCase()]||[stn||st||"—"])[0];
+function statusPill(st,stn){const [t,cls]=LL_SCHED[(st||"").toUpperCase()]||[st||"—",""];return `<span class="pill ${cls}" title="Schedule status from Launch Library 2 (public schedule data). Not a range, weather or launch go/no-go.">${esc(t)}</span>`}
 // ET clock time the way a launch schedule reads it: "7:55 a.m. EST"
 const ampm=t=>t.replace(/\bAM\b/,"a.m.").replace(/\bPM\b/,"p.m.");
 function fmtET(d,sec){return ampm(d.toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit",...(sec?{second:"2-digit"}:{}),timeZoneName:"short"}))}
@@ -1099,7 +1103,7 @@ function llCard(r,isNext){
   const more=[
     w.exact?`<div><span>NET</span><b>${fmtZ(d)} · ${esc(fmtL(d))} ET</b></div>`:"",
     win?`<div><span>${r.manual?"Window / notes":"Window"}</span><b>${esc(win)}</b></div>`:"",
-    !r.manual&&r.stn?`<div><span>Status</span><b>${esc(r.stn)}</b></div>`:"",
+    !r.manual&&r.st?`<div><span>Schedule</span><b>${esc(schedText(r.st,r.stn))} <small style="color:var(--muted);font-weight:400">· Launch Library 2</small></b></div>`:"",
     r.orbit||r.type?`<div><span>Orbit / type</span><b>${esc([r.orbit,r.type].filter(Boolean).join(" · "))}</b></div>`:"",
     r.desc?`<p>${esc(r.desc)}</p>`:"",
     r.manual?`<button class="del" type="button" data-i="${r.idx}">Remove this entry</button>`:""].join("");
